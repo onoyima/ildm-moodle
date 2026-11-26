@@ -14,7 +14,7 @@ if ($form->is_cancelled()) {
         $name = 'feature_' . $feature;
         set_config($name, empty($data->{$name}) ? 0 : 1, 'local_ildm');
     }
-    foreach (['currency', 'venue_lat', 'venue_lng', 'venue_radius', 'face_api_url', 'face_api_token'] as $key) {
+    foreach (['currency', 'venue_lat', 'venue_lng', 'venue_radius', 'maxlocationaccuracy', 'face_api_url', 'face_api_token'] as $key) {
         set_config($key, trim((string)($data->{$key} ?? '')), 'local_ildm');
     }
     theme_reset_all_caches();

@@ -13,57 +13,70 @@ $form = new \local_ildm\form\checkin_form();
 if ($form->is_cancelled()) {
     redirect(new moodle_url('/local/ildm/index.php'));
 } else if ($data = $form->get_data()) {
-    $venue = $GLOBALS['DB']->get_record('ildm_venue', ['id' => $data->venueid, 'enabled' => 1], '*', MUST_EXIST);
-    $distance = helper::distance_km((float)$data->latitude, (float)$data->longitude,
-        (float)$venue->latitude, (float)$venue->longitude);
-    $inside = ($distance * 1000) <= (int)$venue->radius;
+    $latitude = (float)($data->latitude ?? 0);
+    $longitude = (float)($data->longitude ?? 0);
+    $accuracy = (float)($data->accuracy ?? 0);
+    $maxaccuracy = (float)helper::config('maxlocationaccuracy', 100);
 
-    $binary = null;
-    if (preg_match('#^data:image/(jpeg|png);base64,(.+)$#', (string)$data->selfiedata, $matches)) {
-        $binary = base64_decode($matches[2], true);
+    if ($latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
+        $errors[] = get_string('invalidcoords', 'local_ildm');
     }
-    if ($binary === false || $binary === null) {
-        $errors[] = get_string('selfierequired', 'local_ildm');
-    } else {
-        $now = time();
-        $id = $GLOBALS['DB']->insert_record('ildm_checkin', (object)[
-            'userid' => $GLOBALS['USER']->id,
-            'venueid' => $venue->id,
-            'courseid' => (int)$data->courseid,
-            'sessionname' => $data->sessionname,
-            'latitude' => (float)$data->latitude,
-            'longitude' => (float)$data->longitude,
-            'distance' => $distance,
-            'status' => $inside ? 'verified' : 'failed',
-            'facestatus' => 'pending',
-            'selfiefilename' => '',
-            'timecreated' => $now,
-        ]);
+    if ($accuracy <= 0 || $accuracy > $maxaccuracy) {
+        $errors[] = get_string('locationaccuracyfailed', 'local_ildm', number_format($accuracy, 0));
+    }
 
-        $filename = 'selfie_' . $GLOBALS['USER']->id . '_' . $id . '.jpg';
-        $usercontext = context_user::instance($GLOBALS['USER']->id);
-        get_file_storage()->create_file_from_string([
-            'contextid' => $usercontext->id,
-            'component' => 'local_ildm',
-            'filearea' => 'selfie',
-            'itemid' => 0,
-            'filepath' => '/',
-            'filename' => $filename,
-            'userid' => $GLOBALS['USER']->id,
-        ], $binary);
+    if (!$errors) {
+        $venue = $GLOBALS['DB']->get_record('ildm_venue', ['id' => $data->venueid, 'enabled' => 1], '*', MUST_EXIST);
+        $distance = helper::distance_km($latitude, $longitude, (float)$venue->latitude, (float)$venue->longitude);
+        $inside = ($distance * 1000) <= (int)$venue->radius;
 
-        $facestatus = 'pending';
-        if (helper::enabled('faceapi')) {
-            $facestatus = helper::verify_face($data->selfiedata, (int)$GLOBALS['USER']->id);
+        $binary = null;
+        if (preg_match('#^data:image/(jpeg|png);base64,(.+)$#', (string)$data->selfiedata, $matches)) {
+            $binary = base64_decode($matches[2], true);
         }
-        $GLOBALS['DB']->update_record('ildm_checkin', (object)[
-            'id' => $id,
-            'selfiefilename' => $filename,
-            'facestatus' => $facestatus,
-        ]);
-        \local_ildm\event\checkin_recorded::create_from_id($id, $inside ? 'verified' : 'failed')->trigger();
-        redirect($url, get_string($inside ? 'geofencepassed' : 'geofencefailed', 'local_ildm',
-            number_format($distance, 2)));
+        if ($binary === false || $binary === null || $binary === '') {
+            $errors[] = get_string('selfierequired', 'local_ildm');
+        } else {
+            $now = time();
+            $id = $GLOBALS['DB']->insert_record('ildm_checkin', (object)[
+                'userid' => $GLOBALS['USER']->id,
+                'venueid' => $venue->id,
+                'courseid' => (int)$data->courseid,
+                'sessionname' => $data->sessionname,
+                'latitude' => $latitude,
+                'longitude' => $longitude,
+                'distance' => $distance,
+                'status' => $inside ? 'verified' : 'failed',
+                'facestatus' => 'pending',
+                'selfiefilename' => '',
+                'timecreated' => $now,
+            ]);
+
+            $filename = 'selfie_' . $GLOBALS['USER']->id . '_' . $id . '.jpg';
+            $usercontext = context_user::instance($GLOBALS['USER']->id);
+            get_file_storage()->create_file_from_string([
+                'contextid' => $usercontext->id,
+                'component' => 'local_ildm',
+                'filearea' => 'selfie',
+                'itemid' => 0,
+                'filepath' => '/',
+                'filename' => $filename,
+                'userid' => $GLOBALS['USER']->id,
+            ], $binary);
+
+            $facestatus = 'pending';
+            if (helper::enabled('faceapi')) {
+                $facestatus = helper::verify_face($data->selfiedata, (int)$GLOBALS['USER']->id);
+            }
+            $GLOBALS['DB']->update_record('ildm_checkin', (object)[
+                'id' => $id,
+                'selfiefilename' => $filename,
+                'facestatus' => $facestatus,
+            ]);
+            \local_ildm\event\checkin_recorded::create_from_id($id, $inside ? 'verified' : 'failed')->trigger();
+            redirect($url, get_string($inside ? 'geofencepassed' : 'geofencefailed', 'local_ildm',
+                number_format($distance, 2)));
+        }
     }
 }
 

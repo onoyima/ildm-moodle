@@ -37,6 +37,9 @@ class features_form extends \moodleform {
         $mform->addElement('text', 'venue_radius', get_string('venueradius', 'local_ildm'), ['size' => 10]);
         $mform->setType('venue_radius', PARAM_INT);
         $mform->setDefault('venue_radius', \local_ildm\helper::config('venue_radius', 100));
+        $mform->addElement('text', 'maxlocationaccuracy', get_string('maxlocationaccuracy', 'local_ildm'), ['size' => 10]);
+        $mform->setType('maxlocationaccuracy', PARAM_INT);
+        $mform->setDefault('maxlocationaccuracy', \local_ildm\helper::config('maxlocationaccuracy', 100));
 
         $mform->addElement('header', 'face', get_string('geospatialfacial', 'local_ildm'));
         $mform->addElement('advcheckbox', 'feature_faceapi', get_string('enablefaceapi', 'local_ildm'));
@@ -67,6 +70,9 @@ class features_form extends \moodleform {
         }
         if ((int)$data['venue_radius'] <= 0) {
             $errors['venue_radius'] = get_string('invalidcoords', 'local_ildm');
+        }
+        if ((int)$data['maxlocationaccuracy'] <= 0) {
+            $errors['maxlocationaccuracy'] = get_string('invalidaccuracy', 'local_ildm');
         }
         if (!empty($data['feature_faceapi']) && trim((string)$data['face_api_url']) === '') {
             $errors['face_api_url'] = get_string('required');

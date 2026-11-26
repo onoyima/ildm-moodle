@@ -1,11 +1,28 @@
+x-moodle-env: &moodle-env
+  MOODLE_WWWROOT: ${MOODLE_WWWROOT:-http://localhost:8080}
+  MOODLE_DATAROOT: /var/www/moodledata
+  MOODLE_ADMIN: ${MOODLE_ADMIN:-admin}
+  MOODLE_TIMEZONE: ${MOODLE_TIMEZONE:-UTC}
+  MOODLE_SSL_PROXY: ${MOODLE_SSL_PROXY:-}
+  DB_HOST: db
+  DB_NAME: ${DB_NAME:-ildm}
+  DB_USER: ${DB_USER:-ildm}
+  DB_PASS: ${DB_PASS:-ildmpass}
+  DB_PREFIX: ${DB_PREFIX:-mdl_}
+  SMTP_HOSTS: ${SMTP_HOSTS:-}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
+  SMTP_SECURE: ${SMTP_SECURE:-}
+  NO_REPLY_ADDRESS: ${NO_REPLY_ADDRESS:-noreply@example.com}
+
 services:
   db:
     image: mariadb:11.4
     environment:
-      MARIADB_ROOT_PASSWORD: rootpass
-      MARIADB_DATABASE: ildm
-      MARIADB_USER: ildm
-      MARIADB_PASSWORD: ildmpass
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpass}
+      MARIADB_DATABASE: ${DB_NAME:-ildm}
+      MARIADB_USER: ${DB_USER:-ildm}
+      MARIADB_PASSWORD: ${DB_PASS:-ildmpass}
     volumes:
       - dbdata:/var/lib/mysql
     healthcheck:
@@ -19,11 +36,42 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    environment:
+      <<: *moodle-env
     ports:
-      - "8080:80"
+      - "${HTTP_PORT:-8080}:80"
     volumes:
       - moodledata:/var/www/moodledata
+
+  cron:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *moodle-env
+    volumes:
+      - moodledata:/var/www/moodledata
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["while true; do php /var/www/html/admin/cli/cron.php; sleep 60; done"]
+
+  proxy:
+    image: caddy:2
+    profiles: ["proxy"]
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${MOODLE_DOMAIN:-moodle.example.edu}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
 
 volumes:
   dbdata:
   moodledata:
+  caddydata:
+  caddyconfig:

@@ -1,69 +1,104 @@
 # ILDM installation
 
-## Docker quick start (Ubuntu)
+## Configure the server
 
-Requirements: Docker Engine and the Compose plugin. Moodle 5.3 needs PHP 8.3 and MariaDB 11.4; both are provided by the supplied Docker files.
+Requirements: Docker Engine and the Compose plugin on the Ubuntu server. Moodle 5.3 needs PHP 8.3 and MariaDB 11.4; both are provided by the supplied Docker files.
 
 ```bash
 git clone https://github.com/onoyima/ildm-moodle.git
 cd ildm-moodle
-docker compose up -d --build
-docker compose exec -T web php admin/cli/install_database.php --adminuser=admin --adminpass=Admin123! --adminemail=admin@example.com --fullname="ILDM" --shortname="ILDM" --agree-license
+cp .env.example .env
+nano .env
 ```
 
-Open `http://localhost:8080` and sign in with `admin` / `Admin123!`.
+Set at least:
 
-Useful commands:
+- `MOODLE_WWWROOT` to the exact URL users will open.
+- `MOODLE_DOMAIN` to the DNS name for HTTPS access.
+- `DB_PASS` and `DB_ROOT_PASSWORD` to strong values before first start.
+- `MOODLE_TIMEZONE` to the university timezone.
+- `SMTP_HOSTS` and related SMTP values if the university provides mail relay.
+
+The site must be installed with the final `MOODLE_WWWROOT`, so choose the LAN or HTTPS URL before running the install command.
+
+## LAN access only
+
+Use this when users are on the university LAN and the server IP is `192.168.1.50`:
+
+```env
+MOODLE_WWWROOT=http://192.168.1.50:8080
+HTTP_PORT=8080
+```
+
+Then start and install:
 
 ```bash
+docker compose up -d --build
+docker compose exec -T web php admin/cli/install_database.php --adminuser=admin --adminpass='CHANGE_ME' --adminemail=admin@example.com --fullname="ILDM" --shortname="ILDM" --agree-license
+```
+
+Open `http://192.168.1.50:8080`. Allow TCP `8080` through the server firewall.
+
+Browser geolocation normally requires HTTPS, except on `localhost`. For geospatial check-in, use the HTTPS option below.
+
+## HTTPS URL and LAN access
+
+Point the university DNS record, for example `moodle.example.edu`, to the server IP. Allow TCP `80` and `443` through the firewall. Caddy will obtain and renew the HTTPS certificate.
+
+```env
+MOODLE_WWWROOT=https://moodle.example.edu
+MOODLE_DOMAIN=moodle.example.edu
+MOODLE_SSL_PROXY=1
+HTTP_PORT=8080
+```
+
+Start the site and the HTTPS proxy together:
+
+```bash
+docker compose --profile proxy up -d --build
+docker compose exec -T web php admin/cli/install_database.php --adminuser=admin --adminpass='CHANGE_ME' --adminemail=admin@example.com --fullname="ILDM" --shortname="ILDM" --agree-license
+```
+
+Open `https://moodle.example.edu`. LAN users can use the same HTTPS URL.
+
+If the university already terminates SSL at its own reverse proxy, do not start the Caddy profile. Set `MOODLE_WWWROOT` to the university HTTPS URL, set `MOODLE_SSL_PROXY=1`, and route the university proxy to port `8080`.
+
+## Useful commands
+
+```bash
+docker compose ps
 docker compose logs -f web
-docker compose exec web php admin/cli/upgrade.php --non-interactive
-docker compose exec web php admin/cli/purge_caches.php
+docker compose logs -f cron
+docker compose exec -T web php admin/cli/upgrade.php --non-interactive
+docker compose exec -T web php admin/cli/purge_caches.php
 docker compose down
 docker compose down -v
 ```
 
-The `web` image clones Moodle `v5.3.0`, installs Composer dependencies, copies the `local/ildm` and `theme/ildm` customizations into it, copies `docker/config.php` to `config.php`, and serves `public/` as the document root. The `db` service runs `mariadb:11.4` and persists data in the `dbdata` volume. `docker compose down -v` deletes the database and Moodle data.
+The `web` image clones Moodle `v5.3.0`, installs Composer dependencies, copies the `local/ildm` and `theme/ildm` customizations into it, copies `docker/config.php` to `config.php`, and serves `public/` as the document root. The `db` service runs `mariadb:11.4`. The `cron` service runs Moodle scheduled tasks every 60 seconds. `docker compose down -v` deletes the database, Moodle data and proxy certificates.
 
-## Native install
-
-The web root is `ildm-moodle/public`, not the repository root. Copy `config-dist.php` to `config.php` in the repository root and set:
-
-- `$CFG->wwwroot`
-- `$CFG->dataroot`
-- `$CFG->dbtype`, `$CFG->dbhost`, `$CFG->dbname`, `$CFG->dbuser`, `$CFG->dbpass`
-- `$CFG->admin` if the default admin username must change
-
-Create the data directory and make it writable by the web server user, then browse to the site root or run:
-
-```bash
-php admin/cli/install_database.php --adminuser=admin --adminpass=CHANGE_ME --adminemail=admin@example.com --fullname="ILDM" --shortname="ILDM" --agree-license
-```
-
-Run upgrades whenever plugin versions change:
-
-```bash
-php admin/cli/upgrade.php --non-interactive
-```
-
-## Verify ILDM installation
+## Enable ILDM
 
 After installation:
 
-1. Go to **Site administration > ILDM > Control centre**.
-2. Open **Features and plugins** and enable the required features.
-3. Open **Branding** and save the site name, colours, logo, compact logo and favicon.
-4. Go to **Appearance > Themes > Theme selector** and choose **ILDM**.
-5. Purge all caches from **Site administration > Development > Purge all caches**.
+1. Sign in with the admin account created above.
+2. Go to **Site administration > ILDM > Control centre**.
+3. Open **Features and plugins** and enable the required features.
+4. Open **Branding** and save the site name, colours, logo, compact logo and favicon.
+5. Go to **Appearance > Themes > Theme selector** and choose **ILDM**.
+6. Go to **Site administration > Users > Define roles** and assign `local/ildm:view`, `local/ildm:submit`, `local/ildm:approve` and `local/ildm:manage`.
+7. Purge all caches from **Site administration > Development > Purge all caches**.
 
-## Capabilities
+## Geospatial and facial check-in
 
-Assign roles at **Site administration > Users > Define roles**:
+1. Configure HTTPS before enabling check-in.
+2. Go to **ILDM > Features and plugins**.
+3. Add the default latitude, longitude and allowed radius.
+4. Set the maximum accepted GPS accuracy in metres.
+5. Add each venue under **ILDM > Attendance venues** with its own coordinates and radius.
+6. For facial recognition, enter the external facial recognition endpoint URL and token on the same page.
 
-- `local/ildm:view` — view the control centre and reports.
-- `local/ildm:submit` — submit training nominations.
-- `local/ildm:approve` — approve or reject nominations.
-- `local/ildm:manage` — change branding, features, venues, budgets and plugins.
+Check-in captures browser location and a selfie, verifies the distance from the selected venue, and records the result. Facial verification is delegated to the configured endpoint; the endpoint must accept JSON with `userid` and `image` and return `verified` or `match`.
 
 ## Checklist
 
@@ -72,3 +107,5 @@ Assign roles at **Site administration > Users > Define roles**:
 - Four tables exist: `ildm_nomination`, `ildm_budget`, `ildm_venue`, `ildm_checkin`.
 - The ILDM link appears in the primary navigation for users with `local/ildm:view`.
 - Branding changes apply after cache purge.
+- HTTPS URL opens from both the university network and outside, if DNS/firewall allow it.
+- Check-in succeeds only inside a configured venue radius.
