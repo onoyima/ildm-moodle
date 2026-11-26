@@ -1,12 +1,12 @@
 <?php
 /**
- * Generate synthetic sample profile images for ILDM demo testing.
+ * Generate the synthetic passport-style sample image for ILDM demo testing.
  *
  * Run with: php public/local/ildm/cli/generate_samples.php
  *
- * These are fictional illustrations, not real people. They are suitable for
- * testing upload, storage and capture flows. Use real front-facing photos for
- * production face verification.
+ * This is a fictional illustration, not a real person. It is suitable for
+ * testing the upload, preview and storage flows. Use a real front-facing photo
+ * for production face verification.
  */
 
 $dir = dirname(__DIR__) . '/samples';
@@ -41,11 +41,6 @@ function draw_sample(string $path, array $person): void {
     imagefilledrectangle($image, 265, 420, 375, 560, $skin);
     imagefilledellipse($image, 320, 500, 120, 90, $skinshade);
 
-    // Hair behind the head for longer styles.
-    if (!empty($person['longhair'])) {
-        imagefilledellipse($image, 320, 285, 330, 430, $hair);
-    }
-
     // Ears and face.
     imagefilledellipse($image, 186, 315, 46, 86, $skin);
     imagefilledellipse($image, 454, 315, 46, 86, $skin);
@@ -55,7 +50,7 @@ function draw_sample(string $path, array $person): void {
     imagesetthickness($image, 1);
     imagefilledellipse($image, 372, 370, 120, 170, $skinshade);
 
-    // Hair fringe / short hair.
+    // Short hair.
     imagefilledellipse($image, 320, 176, 292, 190, $hair);
     imagefilledellipse($image, 208, 210, 110, 120, $hair);
     imagefilledellipse($image, 432, 210, 110, 120, $hair);
@@ -88,27 +83,19 @@ function draw_sample(string $path, array $person): void {
     imageline($image, 265, 520, 320, 590, $white);
     imageline($image, 375, 520, 320, 590, $white);
 
-    imagejpeg($image, $path, 92);
+    // Crop closer to a passport-style head-and-shoulders framing.
+    $passport = imagecreatetruecolor(640, 640);
+    imagecopyresampled($passport, $image, 0, 0, 60, 70, 640, 640, 520, 520);
+    imagejpeg($passport, $path, 92);
+    imagedestroy($passport);
     imagedestroy($image);
     echo 'Created ' . basename($path) . PHP_EOL;
 }
 
 $people = [
-    'sample-trainer.jpg' => [
+    'sample-passport.jpg' => [
         'skin' => '#c98d63', 'shade' => '#b97a52', 'hair' => '#2d2018',
-        'shirt' => '#264a63', 'longhair' => false,
-    ],
-    'sample-learner1.jpg' => [
-        'skin' => '#e0b090', 'shade' => '#cf9a78', 'hair' => '#4a2f1c',
-        'shirt' => '#2f5b82', 'longhair' => true,
-    ],
-    'sample-learner2.jpg' => [
-        'skin' => '#a86f4d', 'shade' => '#945e40', 'hair' => '#1b1714',
-        'shirt' => '#4d5f3a', 'longhair' => false,
-    ],
-    'sample-learner3.jpg' => [
-        'skin' => '#d9a07f', 'shade' => '#c68a6a', 'hair' => '#33221b',
-        'shirt' => '#6f324a', 'longhair' => true,
+        'shirt' => '#264a63',
     ],
 ];
 

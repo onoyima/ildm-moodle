@@ -2,8 +2,8 @@
 
 This guide covers the isolated ILDM test deployment at `http://localhost:8081`.
 It explains Moodle basics, the ILDM admin workspace, profile-image enrolment,
-login face checks, per-quiz proctoring, geospatial check-in, sample images and
-the external HCM/PMS connector.
+login face checks, per-quiz proctoring, geospatial check-in, the passport photo
+sample and upload preview, and the external HCM/PMS connector.
 
 ILDM changes are confined to this Docker project. Existing Moodle on port `80`,
 CBT/`exam.local` on port `8080`, MySQL on `3306`, `/var/moodledata`, Apache and
@@ -109,7 +109,7 @@ Always start a test pass there.
 | Sessions | Edit a session and confirm the Moodle calendar event is created/updated. |
 | Venues | Edit venue latitude, longitude and radius. These drive check-in and quiz venue gates. |
 | Check-in | Choose a venue, click **Capture**, allow location and camera, then submit. |
-| Face enrolment | Upload a JPG/PNG, see the first-upload lock, and download sample images. |
+| Face enrolment | Compare with the passport-style sample, preview your JPG/PNG, then save and see the first-upload lock. |
 | Quiz proctoring | Select quizzes, require face/venue checks, set token lifetime, and unlock profile images. |
 | Branding | Change tagline/colours, save, reload, then restore demo colours. |
 | Features | Toggle features, set currency, default venue, accuracy, face tolerance, and watch sidebar links change. |
@@ -144,19 +144,26 @@ administration.
 1. Log in as `ildmlearner1` / `DemoPass2026!`.
 2. On the dashboard, course page or quiz page, ILDM redirects to **Facial
    recognition enrolment**.
-3. Upload a clear JPG or PNG front-facing photo. It must be at least `96x96` px.
-4. Click **Save reference image**.
-5. The image is stored in Moodle file storage as `face_<userid>.jpg` and is
+3. View the single **Passport-style photo sample** shown above the form.
+4. Choose a clear JPG or PNG front-facing photo. It must be at least `96x96` px.
+5. Check **Your photo preview** to confirm the selected image before saving.
+6. Click **Save reference image**.
+7. The image is stored in Moodle file storage as `face_<userid>.jpg` and is
    immediately locked. The page shows the locked notice.
-6. ILDM then redirects to **Confirm your identity**.
-7. Allow camera access, click **Capture photo**, then click **Confirm your
-   identity**.
-8. The photo is compared server-side with the saved reference image by the
-   built-in face service. Only a verified match continues to the original page.
+8. ILDM then redirects to **Confirm your identity**.
+9. Move to a bright, evenly lit place and keep your face clear and uncovered.
+10. Click **Start camera and capture poses**. The live video preview appears.
+11. Follow each instruction and click **Capture** for: face forward, turn left,
+    turn right, look up, look down, and blink. Thumbnails confirm each saved
+    pose; use **Start again** if you need to retake them.
+12. Click **Confirm your identity**. All six poses are compared server-side with
+    the saved reference image by the built-in face service, and the blink
+    capture is checked for closed eyes. Only a verified set continues to the
+    original page.
 
 On subsequent logins the user is not asked to upload again. They are asked for
-a webcam face check before continuing. The verification is stored in the
-current Moodle session; logging out and back in requires a new face check.
+the same six-pose webcam check before continuing. The verification is stored in
+the current Moodle session; logging out and back in requires a new face check.
 
 If a user has no reference image, ILDM keeps sending them back to face
 enrolment. If the face service is unavailable or returns an error, the check
@@ -180,23 +187,26 @@ If an admin unlocks a user but the user still sees the locked notice, purge
 caches and reload; the lock is read directly from the database, so this is
 usually a stale browser page.
 
-## 8. Sample profile images
+## 8. Passport photo sample and upload preview
 
-Four fictional sample headshots are included for upload-flow testing:
+One fictional passport-style example is included:
 
-| File | Intended demo user |
+| File | Where it appears |
 | --- | --- |
-| `public/local/ildm/samples/sample-trainer.jpg` | `ildmtrainer` |
-| `public/local/ildm/samples/sample-learner1.jpg` | `ildmlearner1` |
-| `public/local/ildm/samples/sample-learner2.jpg` | `ildmlearner2` |
-| `public/local/ildm/samples/sample-learner3.jpg` | `ildmlearner3` |
+| `public/local/ildm/samples/sample-passport.jpg` | Displayed directly on **Face enrolment** |
 
-On **Face enrolment**, each image has a **Download sample ...** button. Download
-it to your device, then upload it through the form as you would a real photo.
+Use it to check the expected framing: one clear front-facing head-and-shoulders
+photo on a plain background, with no hat or sunglasses. There are no download
+buttons now; the sample is shown inline on the page.
 
-Important: these are locally generated illustrations, not photographs of real
-people. They are suitable for testing file validation, upload, storage, locking
-and the capture UI. The dlib face service may not detect them as faces, so use
+After you choose a JPG or PNG in the upload form, **Your photo preview** shows
+that file immediately, before you click **Save reference image**. If the page
+reloads because validation failed, the selected file is previewed from Moodle's
+draft file area.
+
+Important: this is a locally generated illustration, not a photograph of a real
+person. It is suitable for testing the sample display, upload, preview, storage,
+locking and capture UI. The dlib face service may not detect it as a face, so use
 a real front-facing photograph when you want a successful face match.
 
 ## 9. Per-quiz face and venue proctoring
@@ -215,8 +225,8 @@ Nothing is implemented in or sent to `exam.local` or any external CBT portal.
 
 On **Quiz proctoring**, for each quiz:
 
-- tick **Require face verification** to compare a webcam capture with the
-  user's saved profile image before the quiz opens;
+- tick **Require face verification** to compare six posed webcam captures with
+  the user's saved profile image before the quiz opens;
 - tick **Require venue verification** to enforce the selected venue radius;
 - select the **Allowed venue** from the active venues configured under
   **Venues**;
@@ -233,18 +243,20 @@ checkbox on without a venue is rejected by the gate with a clear message.
 2. ILDM checks the profile image and login face verification first.
 3. If the quiz is gated and there is no current verification token, ILDM
    redirects to **Verify before quiz**.
-4. The learner clicks **Capture location and photo**:
+4. The learner clicks **Start camera and capture poses**:
    - browser geolocation is read;
    - reported GPS accuracy must be at or below **Maximum GPS accuracy** from
      **Features** (default 100 m);
-   - the camera captures a square frame;
-   - both values are written to hidden form fields.
+   - a live video preview appears;
+   - the learner captures face forward, left, right, up, down and blink;
+   - thumbnails confirm each pose and all values are written to hidden fields.
 5. The learner clicks **Verify and start quiz**.
 6. The server independently recalculates the Haversine distance from the venue
    coordinates and checks it against the venue radius in metres. Hidden
    coordinates are never trusted.
-7. The server sends the capture and stored reference image to the internal face
-   service when face verification is required.
+7. The server sends all six captures and the stored reference image to the
+   internal face service when face verification is required. The blink capture
+   must show closed eyes.
 8. On success, a check-in row records user, course module, coordinates,
    distance, face result and face distance; a verification token is issued and
    the learner lands on the Moodle quiz page.
@@ -280,7 +292,10 @@ browsing course content.
 The authoritative engine is the Docker `face` service. It is reachable from Moodle
 as `http://face:8000/verify` and is not published to the host. It uses
 `face_recognition`/dlib and requires exactly one detectable face in both the
-reference and capture images.
+reference and every posed capture. A live check sends six images: front, left,
+right, up, down and blink. All must match the reference; turn poses get a small
+extra tolerance because dlib is less accurate at an angle. The blink capture is
+also checked with eye landmarks to confirm the eyes are closed.
 
 On **Features → Geospatial-facial recognition**:
 
@@ -368,7 +383,7 @@ Then press `Ctrl+F5`.
 | No quizzes listed | Create a Moodle quiz in a course first; the seeder does not create one. |
 | Learner stuck on face enrolment | Upload a real JPG/PNG at least 96x96 px. The image is required before continuing. |
 | Learner cannot replace profile image | Expected after first upload. Unlock globally or for that user on **Quiz proctoring**. |
-| Login face check always fails | Use a real front-facing photo, check face logs, and confirm the stored image contains one face. Synthetic samples may not be detected. |
+| Login face check always fails | Work in bright light, keep your face clear, complete all six poses, and use a real front-facing photo. Distinct captures are required; synthetic samples may not be detected. |
 | Face check fails after code change | Rebuild with `sudo docker compose up -d --build face`; tolerance is now sent per request. |
 | Quiz opens without gate | The quiz is not selected on **Quiz proctoring**, or the learner holds `local/ildm:manage`. |
 | Verification expired | The token lifetime elapsed; complete the quiz gate again. |

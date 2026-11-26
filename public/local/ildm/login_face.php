@@ -20,7 +20,7 @@ $return = optional_param('return', '/my/', PARAM_LOCALURL);
 if ($return === '') {
     $return = '/my/';
 }
-$PAGE->requires->js(new moodle_url('/local/ildm/js/login_face.js'));
+$PAGE->requires->js(new moodle_url('/local/ildm/js/face_capture.js'));
 
 $form = new \local_ildm\form\login_face_form($url);
 $errors = [];
@@ -28,17 +28,31 @@ $errors = [];
 if ($form->is_cancelled()) {
     redirect($return);
 } else if ($data = $form->get_data()) {
-    $binary = helper::decode_image($data->selfiedata);
-    if ($binary === '') {
-        $errors[] = get_string('invalidimagedetail', 'local_ildm',
-            helper::image_failure_reason($data->selfiedata));
-    } else {
-        $result = helper::verify_face($data->selfiedata, (int)$USER->id);
+    $images = [];
+    foreach (helper::face_capture_steps() as $step) {
+        $value = trim((string)($data->{$step['field']} ?? ''));
+        if ($value === '' || helper::decode_image($value) === '') {
+            $errors[] = get_string('faceposesrequired', 'local_ildm');
+            break;
+        }
+        $images[] = ['pose' => $step['key'], 'image' => $value];
+    }
+
+    if (!$errors) {
+        $result = helper::verify_faces($images, (int)$USER->id);
         if ($result['status'] === 'verified') {
             $SESSION->ildm_loginfaceverified = time();
             redirect($return, get_string('faceverified', 'local_ildm'));
         }
-        $errors[] = get_string('loginfacefailed', 'local_ildm');
+        $errorkey = 'loginfacefailed';
+        if (strpos((string)($result['error'] ?? ''), 'no_face') === 0) {
+            $errorkey = 'faceerrornoface';
+        } else if (($result['error'] ?? '') === 'blink_not_detected') {
+            $errorkey = 'faceerrorblink';
+        } else if (($result['error'] ?? '') === 'duplicate_capture') {
+            $errorkey = 'faceerrorduplicate';
+        }
+        $errors[] = get_string($errorkey, 'local_ildm');
     }
 }
 

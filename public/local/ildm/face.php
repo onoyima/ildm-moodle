@@ -5,6 +5,7 @@ use local_ildm\helper;
 
 $url = new moodle_url('/local/ildm/face.php');
 helper::setup_page(get_string('faceenrolment', 'local_ildm'), $url, 'local/ildm:view');
+$PAGE->requires->js(new moodle_url('/local/ildm/js/face_preview.js'));
 
 $userid = (int)$USER->id;
 $return = optional_param('return', '/local/ildm/login_face.php', PARAM_LOCALURL);
@@ -19,6 +20,17 @@ $context = \context_user::instance($userid);
 $fs = get_file_storage();
 $draftid = file_get_submitted_draft_itemid('image');
 file_prepare_draft_area($draftid, $context->id, 'local_ildm', 'faceupload', 0, ['subdirs' => 0, 'maxfiles' => 1]);
+
+$previewurl = '';
+foreach ($fs->get_area_files($context->id, 'user', 'draft', $draftid, 'filename', false) as $draftfile) {
+    if ($draftfile->is_directory() || !in_array($draftfile->get_mimetype(), ['image/jpeg', 'image/png'], true)) {
+        continue;
+    }
+    $previewurl = new moodle_url('/draftfile.php/' . $context->id . '/user/draft/' . $draftid . '/' .
+        rawurlencode($draftfile->get_filename()));
+    break;
+}
+
 $form = new \local_ildm\form\face_enrolment_form($url, ['return' => $return]);
 $errors = [];
 
@@ -67,14 +79,6 @@ if ($form->is_cancelled()) {
     }
 }
 
-$samples = [
-    'sample-trainer.jpg' => 'Trainer',
-    'sample-learner1.jpg' => 'Learner 1',
-    'sample-learner2.jpg' => 'Learner 2',
-    'sample-learner3.jpg' => 'Learner 3',
-];
-$sampledir = __DIR__ . '/samples';
-
 \local_ildm\ui::header();
 foreach ($errors as $error) {
     echo '<div class="alert alert-danger">' . s($error) . '</div>';
@@ -89,21 +93,29 @@ if ($locked) {
     echo '<p>' . s(get_string('facereferencemissing', 'local_ildm')) . '</p>';
 }
 
-$form->display();
-
-echo '<h2 class="ildm-section-heading">' . s(get_string('sampleimages', 'local_ildm')) . '</h2>';
-echo '<p>' . s(get_string('sampleimagesdesc', 'local_ildm')) . '</p>';
-echo '<div class="ildm-tile-grid">';
-foreach ($samples as $filename => $label) {
-    if (!file_exists($sampledir . '/' . $filename)) {
-        continue;
-    }
-    $sampleurl = new moodle_url('/local/ildm/samples/' . $filename);
-    echo '<div class="ildm-tile">';
-    echo '<span class="ildm-tile-title">' . s($label) . '</span>';
-    echo '<a class="btn btn-outline-primary btn-sm" href="' . s($sampleurl->out()) . '" download>' .
-        s(get_string('downloadsample', 'local_ildm', $label)) . '</a>';
-    echo '</div>';
+$samplefile = __DIR__ . '/samples/sample-passport.jpg';
+if (file_exists($samplefile)) {
+    $sampleurl = new moodle_url('/local/ildm/samples/sample-passport.jpg');
+    echo '<section class="ildm-face-media-card">';
+    echo '<h2 class="ildm-section-heading">' . s(get_string('passportphotosample', 'local_ildm')) . '</h2>';
+    echo '<p>' . s(get_string('passportphotosampledesc', 'local_ildm')) . '</p>';
+    echo '<img class="ildm-passport-sample-img" src="' . s($sampleurl->out()) . '" alt="' .
+        s(get_string('passportphotoalt', 'local_ildm')) . '">';
+    echo '</section>';
 }
+
+echo '<div id="ildm-face-form-wrap">';
+$form->display();
 echo '</div>';
+
+echo '<section class="ildm-face-media-card">';
+echo '<h2 class="ildm-section-heading">' . s(get_string('yourphotopreview', 'local_ildm')) . '</h2>';
+echo '<p>' . s(get_string('yourphotopreviewdesc', 'local_ildm')) . '</p>';
+echo '<img id="ildm-face-preview-image" class="ildm-upload-preview-img" alt="' .
+    s(get_string('yourphotopreviewalt', 'local_ildm')) . '" src="' .
+    ($previewurl === '' ? '' : s($previewurl->out())) . '"' . ($previewurl === '' ? ' hidden' : '') . '>';
+echo '<p id="ildm-face-preview-empty" class="ildm-preview-empty"' . ($previewurl === '' ? '' : ' hidden') . '>' .
+    s(get_string('yourphotopreviewempty', 'local_ildm')) . '</p>';
+echo '</section>';
+
 \local_ildm\ui::footer();

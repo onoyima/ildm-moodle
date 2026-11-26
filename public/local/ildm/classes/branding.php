@@ -463,6 +463,115 @@ body.ildm-sidebar-collapsed .ildm-sidebar-toggle {
     font-weight: 700;
     line-height: 1.1;
 }
+.ildm-face-media-card {
+    width: 100%;
+    max-width: 34rem;
+    min-width: 0;
+    margin: 0 0 var(--ildm-gutter);
+    padding: 1rem;
+    border: 1px solid var(--ildm-line);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 8px 20px rgba(18, 60, 77, .06);
+    overflow-wrap: anywhere;
+}
+.ildm-face-media-card .ildm-section-heading {
+    margin: 0 0 .35rem;
+}
+.ildm-face-media-card p {
+    margin: 0 0 .8rem;
+    color: var(--ildm-muted);
+    font-size: .85rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+.ildm-passport-sample-img,
+.ildm-upload-preview-img {
+    display: block;
+    width: 100%;
+    max-width: 20rem;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    margin: 0 auto;
+    border: 1px solid var(--ildm-line);
+    border-radius: 12px;
+    background: #f4f7f9;
+}
+.ildm-preview-empty {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    min-height: 12rem;
+    padding: 1rem !important;
+    border: 1px dashed var(--ildm-line);
+    border-radius: 12px;
+    text-align: center;
+}
+.ildm-passport-sample-img[hidden],
+.ildm-upload-preview-img[hidden],
+.ildm-preview-empty[hidden],
+.ildm-face-live video[hidden] {
+    display: none !important;
+}
+.ildm-face-guide ol {
+    margin: 0;
+    padding-left: 1.4rem;
+}
+.ildm-face-steps li {
+    margin: 0 0 .5rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+.ildm-face-live-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--ildm-gutter);
+    width: 100%;
+    max-width: 100%;
+}
+.ildm-face-live video {
+    display: block;
+    width: 100%;
+    max-width: 24rem;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    margin: 0 auto;
+    border: 1px solid var(--ildm-line);
+    border-radius: 12px;
+    background: #0f1720;
+}
+.ildm-face-thumbs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+    gap: .5rem;
+    align-content: start;
+}
+.ildm-face-thumb {
+    margin: 0;
+    padding: .35rem;
+    border: 1px solid var(--ildm-line);
+    border-radius: 10px;
+    background: #fff;
+}
+.ildm-face-thumb img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 7px;
+    background: #f4f7f9;
+}
+.ildm-face-thumb figcaption {
+    margin-top: .3rem;
+    color: var(--ildm-primary);
+    font-size: .72rem;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
 body.ildm-page .ildm-content > .row {
     margin-left: 0;
     margin-right: 0;

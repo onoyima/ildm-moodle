@@ -38,7 +38,7 @@ if (!empty($config->geofenceenabled) && !empty($config->venueid)) {
 
 helper::setup_page(get_string('quizgate', 'local_ildm'), $gateurl, 'local/ildm:view');
 $PAGE->set_context($modulecontext);
-$PAGE->requires->js(new moodle_url('/local/ildm/js/proctor.js'));
+$PAGE->requires->js(new moodle_url('/local/ildm/js/face_capture.js'));
 
 $form = new \local_ildm\form\proctor_gate_form($gateurl, ['config' => $config, 'venue' => $venue]);
 $errors = [];
@@ -77,16 +77,33 @@ if ($form->is_cancelled()) {
     $facedistance = 0.0;
     $binary = '';
     if (!empty($config->faceenabled)) {
-        $binary = helper::decode_image($data->selfiedata);
-        if ($binary === '') {
-            $errors[] = get_string('invalidimagedetail', 'local_ildm',
-                helper::image_failure_reason($data->selfiedata));
-        } else {
-            $result = helper::verify_face($data->selfiedata, $userid);
+        $images = [];
+        foreach (helper::face_capture_steps() as $step) {
+            $value = trim((string)($data->{$step['field']} ?? ''));
+            if ($value === '' || helper::decode_image($value) === '') {
+                $errors[] = get_string('faceposesrequired', 'local_ildm');
+                break;
+            }
+            if ($step['key'] === 'front') {
+                $binary = helper::decode_image($value);
+            }
+            $images[] = ['pose' => $step['key'], 'image' => $value];
+        }
+
+        if (!$errors) {
+            $result = helper::verify_faces($images, $userid);
             $facestatus = $result['status'];
             $facedistance = $result['distance'];
             if ($facestatus !== 'verified') {
-                $errors[] = get_string('facefailed', 'local_ildm');
+                $errorkey = 'facefailed';
+                if (strpos((string)($result['error'] ?? ''), 'no_face') === 0) {
+                    $errorkey = 'faceerrornoface';
+                } else if (($result['error'] ?? '') === 'blink_not_detected') {
+                    $errorkey = 'faceerrorblink';
+                } else if (($result['error'] ?? '') === 'duplicate_capture') {
+                    $errorkey = 'faceerrorduplicate';
+                }
+                $errors[] = get_string($errorkey, 'local_ildm');
             }
         }
     }

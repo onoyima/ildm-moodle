@@ -202,14 +202,54 @@ class helper {
         return 'data:image/jpeg;base64,' . base64_encode($file->get_content());
     }
 
-    public static function verify_face(string $image, int $userid): array {
+    /**
+     * Ordered live-capture poses used by the login and quiz identity checks.
+     *
+     * @return array<int, array{key: string, field: string, label: string, instruction: string}>
+     */
+    public static function face_capture_steps(): array {
+        $steps = [
+            ['front', 'selfiedata', 'faceposefront', 'faceposefrontinstruction'],
+            ['left', 'pose_left', 'faceposeleft', 'faceposeleftinstruction'],
+            ['right', 'pose_right', 'faceposeright', 'faceposerightinstruction'],
+            ['up', 'pose_up', 'faceposeup', 'faceposeupinstruction'],
+            ['down', 'pose_down', 'faceposedown', 'faceposedowninstruction'],
+            ['blink', 'pose_blink', 'faceposeblink', 'faceposeblinkinstruction'],
+        ];
+        $result = [];
+        foreach ($steps as $step) {
+            $result[] = [
+                'key' => $step[0],
+                'field' => $step[1],
+                'label' => get_string($step[2], 'local_ildm'),
+                'instruction' => get_string($step[3], 'local_ildm'),
+            ];
+        }
+        return $result;
+    }
+
+    /**
+     * Verify a set of posed selfies against the user's stored reference image.
+     *
+     * @param array $images List of ['pose' => string, 'image' => data URL] entries.
+     * @param int $userid Moodle user id.
+     * @return array{status: string, distance: float, error: string}
+     */
+    public static function verify_faces(array $images, int $userid): array {
+        $images = array_values(array_filter($images, function($entry) {
+            return is_array($entry) && !empty($entry['image']);
+        }));
+        if (!$images) {
+            return ['status' => 'pending', 'distance' => 0.0, 'error' => ''];
+        }
+
         $reference = self::reference_image($userid);
         if ($reference === '') {
-            return ['status' => 'pending', 'distance' => 0.0];
+            return ['status' => 'pending', 'distance' => 0.0, 'error' => ''];
         }
         $url = trim((string)self::config('face_api_url', 'http://face:8000/verify'));
         if (!filter_var($url, FILTER_VALIDATE_URL)) {
-            return ['status' => 'pending', 'distance' => 0.0];
+            return ['status' => 'pending', 'distance' => 0.0, 'error' => ''];
         }
         $token = trim((string)self::config('face_api_token', ''));
         $curl = new \curl();
@@ -219,22 +259,37 @@ class helper {
         }
         $response = $curl->post($url, json_encode([
             'userid' => $userid,
-            'image' => $image,
+            'images' => $images,
             'reference' => $reference,
             'tolerance' => (float)self::config('face_tolerance', 0.6),
         ]), ['timeout' => 30]);
         if ($response === false || $curl->get_errno()) {
-            return ['status' => 'pending', 'distance' => 0.0];
+            return ['status' => 'pending', 'distance' => 0.0, 'error' => ''];
         }
         $decoded = json_decode($response, true);
         if (!is_array($decoded)) {
-            return ['status' => 'pending', 'distance' => 0.0];
+            return ['status' => 'pending', 'distance' => 0.0, 'error' => ''];
         }
         $verified = $decoded['verified'] ?? ($decoded['match'] ?? false);
         return [
             'status' => $verified ? 'verified' : 'failed',
             'distance' => isset($decoded['distance']) ? (float)$decoded['distance'] : 0.0,
+            'error' => isset($decoded['error']) ? (string)$decoded['error'] : '',
         ];
+    }
+
+    /**
+     * Backwards-compatible single-image verification.
+     *
+     * @param string|array $image Data URL, or a list of posed captures.
+     * @param int $userid Moodle user id.
+     * @return array{status: string, distance: float, error: string}
+     */
+    public static function verify_face($image, int $userid): array {
+        if (is_array($image)) {
+            return self::verify_faces($image, $userid);
+        }
+        return self::verify_faces([['pose' => 'front', 'image' => (string)$image]], $userid);
     }
 
     /** Moodle module id for mod_quiz, or zero when the quiz module is absent. */
