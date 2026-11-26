@@ -14,12 +14,12 @@ The **ILDM > Plugin checklist** page detects installed plugins and maps them to 
 
 | Component | Install path | Deliverable | Source |
 | --- | --- | --- | --- |
-| `mod_customcert` | `public/mod/customcert` | Dynamic training certificates | https://marketplace.moodle.com/plugins/mod_customcert |
+| `mod_customcert` (installed, v5.3.5) | `public/mod/customcert` | Dynamic training certificates | https://marketplace.moodle.com/plugins/mod_customcert |
 | `mod_attendance` | `public/mod/attendance` | Session attendance tracking | https://marketplace.moodle.com/plugins/mod_attendance |
 | `mod_checkin` | `public/mod/checkin` | Geolocation-based check-in alternative | https://marketplace.moodle.com/plugins/4193 |
 | `block_configurable_reports` | `public/blocks/configurable_reports` | Custom reports and analytics | https://marketplace.moodle.com/plugins/block_configurable_reports/versions |
 
-`mod_customcert` supports Moodle 2.9 through 5.3. Use the marketplace version selector to download a release compatible with Moodle 5.3. `mod_attendance` and `mod_checkin` overlap with the bundled geofenced check-in. Install either only if the bundled implementation does not meet the deployment requirement.
+`mod_customcert` supports Moodle 2.9 through 5.3. Version 5.3.5 is installed from `plugins/mod_customcert_2026100505.zip`; the original archive is kept for reference. `mod_attendance` and `mod_checkin` overlap with the bundled geofenced check-in. Install either only if the bundled implementation does not meet the deployment requirement.
 
 ## Core plugins used
 

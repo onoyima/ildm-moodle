@@ -26,6 +26,7 @@ WORKDIR /var/www/html
 COPY --from=source /src/ /var/www/html/
 COPY public/local/ildm /var/www/html/public/local/ildm
 COPY public/theme/ildm /var/www/html/public/theme/ildm
+COPY public/mod/customcert /var/www/html/public/mod/customcert
 COPY docker/config.php /var/www/html/config.php
 RUN chown -R www-data:www-data /var/www/html \
     && mkdir -p /var/www/moodledata \

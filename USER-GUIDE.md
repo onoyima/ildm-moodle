@@ -38,16 +38,21 @@ sudo docker compose down
 
 ## 2. First-run setup and upgrades
 
-Demo data is idempotent. After pulling new code, rebuild the face service,
+Demo data is idempotent. After pulling new code, rebuild the custom images,
 apply the database upgrade, refresh the seed data and purge caches:
 
 ```bash
 cd /var/www/ildm-moodle
-sudo docker compose up -d --build face
+sudo docker compose up -d --build face web cron
 sudo docker compose exec -T web php admin/cli/upgrade.php --non-interactive
 sudo docker compose exec -T web php public/local/ildm/cli/seed_demo.php --force
 sudo docker compose exec -T web php admin/cli/purge_caches.php
 ```
+
+The `mod_customcert` v5.3.5 plugin is installed at `public/mod/customcert`; the
+downloaded archive is kept at `plugins/mod_customcert_2026100505.zip`. The web
+and cron containers mount it read-only, so it does not need a separate host
+install.
 
 Then hard-refresh the browser with `Ctrl+F5`.
 
@@ -113,6 +118,10 @@ Always start a test pass there.
 | Migration | Open the demo CSV mapping, then upload a CSV to import. |
 | External integrations | Configure REST/OAuth2 connectors. Demo rows are disabled. |
 | Rollout | Add training items and support tickets. |
+
+`mod_customcert` is installed. To use it, enable **Certificates** on the
+Features page, then add a **Custom certificate** activity in a course. ILDM does
+not yet auto-issue certificates from nominations or course completion.
 
 ## 6. First login for a learner: required profile image + face check
 
@@ -378,6 +387,7 @@ Implemented and testable in this build:
 - content inventory and CSV migration;
 - configurable REST integrations with Bearer/OAuth2;
 - training and support registers;
+- installed `mod_customcert` v5.3.5 plugin;
 - scope test map.
 
 Partial:
@@ -388,11 +398,13 @@ Partial:
   matching;
 - Oracle HCM/PMS sync needs your tenant URL, credentials and field map;
 - content is a link inventory, not a full learning content library;
-- rollout is an admin register, not a full workflow engine.
+- rollout is an admin register, not a full workflow engine;
+- certificate activities can be created manually, but ILDM does not auto-issue
+  them yet.
 
 Not implemented:
 
-- certificate issuance (`mod_customcert` is not installed);
+- ILDM-driven automatic certificate issuance;
 - local on-device face detection;
 - a certified, pre-mapped Oracle HCM/PMS data warehouse integration;
 - any changes outside this isolated ILDM Docker project.

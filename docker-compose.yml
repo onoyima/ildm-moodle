@@ -57,6 +57,7 @@ services:
       # Live-mount the custom plugin/theme so UI changes do not need a full image rebuild.
       - ./public/local/ildm:/var/www/html/public/local/ildm:ro
       - ./public/theme/ildm:/var/www/html/public/theme/ildm:ro
+      - ./public/mod/customcert:/var/www/html/public/mod/customcert:ro
 
   cron:
     build: .
@@ -70,6 +71,7 @@ services:
       - moodledata:/var/www/moodledata
       - ./public/local/ildm:/var/www/html/public/local/ildm:ro
       - ./public/theme/ildm:/var/www/html/public/theme/ildm:ro
+      - ./public/mod/customcert:/var/www/html/public/mod/customcert:ro
     entrypoint: ["/bin/sh", "-c"]
     command: ["while true; do php /var/www/html/admin/cli/cron.php; sleep 60; done"]
 
