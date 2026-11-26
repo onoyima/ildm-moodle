@@ -52,7 +52,7 @@ class helper {
             'failed' => 'danger',
         ];
         $colour = $map[$status] ?? 'secondary';
-        return '<span class="badge badge-' . $colour . '">' . s(ucfirst($status)) . '</span>';
+        return '<span class="badge ildm-badge ildm-badge-' . $colour . '">' . s(ucfirst($status)) . '</span>';
     }
 
     public static function format_money($value): string {

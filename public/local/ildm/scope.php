@@ -46,13 +46,14 @@ $labels = [
  */
 function ildm_scope_badge(string $status): string {
     $classes = [
-        'scopeimplemented' => 'badge-success',
-        'scopepartial' => 'badge-warning',
-        'scopenotimplemented' => 'badge-danger',
-        'scopefeatureoff' => 'badge-secondary',
+        'scopeimplemented' => 'success',
+        'scopepartial' => 'warning',
+        'scopenotimplemented' => 'danger',
+        'scopefeatureoff' => 'secondary',
     ];
-    $class = $classes[$status] ?? 'badge-secondary';
-    return '<span class="badge ' . $class . '">' . s(get_string($status, 'local_ildm')) . '</span>';
+    $class = $classes[$status] ?? 'secondary';
+    return '<span class="badge ildm-badge ildm-badge-' . $class . '">' .
+        s(get_string($status, 'local_ildm')) . '</span>';
 }
 
 // [area, page, capability, feature gate, status string, demo data, what to check]
@@ -112,8 +113,18 @@ $rows = [
         'Create a PMS integration with token URL, client ID/secret, endpoint and field map, then click Run.'],
 ];
 
+$statuscounts = [
+    'scopeimplemented' => 0,
+    'scopepartial' => 0,
+    'scopenotimplemented' => 0,
+    'scopefeatureoff' => 0,
+];
+foreach ($rows as $row) {
+    $statuscounts[$row[4]] = ($statuscounts[$row[4]] ?? 0) + 1;
+}
+
 \local_ildm\ui::header();
-echo '<p>' . s(get_string('scopemapdesc', 'local_ildm')) . '</p>';
+echo '<p class="lead">' . s(get_string('scopemapdesc', 'local_ildm')) . '</p>';
 
 echo '<h2 class="ildm-section-heading">' . s(get_string('scopeddemoheading', 'local_ildm')) . '</h2>';
 echo '<div class="ildm-tile-grid">';
@@ -132,35 +143,42 @@ foreach ($summary as $item) {
 echo '</div>';
 
 echo '<h2 class="ildm-section-heading">' . s(get_string('scopemap', 'local_ildm')) . '</h2>';
-echo '<table class="table table-striped"><thead><tr>';
-echo '<th>' . s(get_string('scopearea', 'local_ildm')) . '</th>';
-echo '<th>' . s(get_string('scopepage', 'local_ildm')) . '</th>';
-echo '<th>' . s(get_string('scopestatus', 'local_ildm')) . '</th>';
-echo '<th>' . s(get_string('scopedata', 'local_ildm')) . '</th>';
-echo '<th>' . s(get_string('scopehowtotest', 'local_ildm')) . '</th>';
-echo '</tr></thead><tbody>';
+echo '<div class="ildm-scope-legend">';
+foreach ($statuscounts as $status => $count) {
+    echo '<span class="ildm-scope-legend-item">' . ildm_scope_badge($status) .
+        '<strong>' . (int)$count . '</strong></span>';
+}
+echo '</div>';
 
+echo '<div class="ildm-card-grid ildm-scope-grid">';
 foreach ($rows as $row) {
     [$area, $page, $capability, $feature, $status, $data, $check] = $row;
-    echo '<tr>';
-    echo '<td><strong>' . s($area) . '</strong></td>';
-    echo '<td>';
+
     if ($page === 'mapping') {
-        echo s(get_string('migration', 'local_ildm')) . ' / ' . s(get_string('preview', 'local_ildm'));
-    } else if ($page !== null && has_capability($capability, $context) &&
+        $pagehtml = s(get_string('migration', 'local_ildm')) . ' / ' . s(get_string('preview', 'local_ildm'));
+    } else if ($page !== null && ($capability === null || has_capability($capability, $context)) &&
         ($feature === null || helper::enabled($feature))) {
         $link = new moodle_url('/local/ildm/' . $page);
-        echo '<a href="' . s($link->out()) . '">' . s(get_string($labels[$page], 'local_ildm')) . '</a>';
+        $pagehtml = '<a href="' . s($link->out()) . '">' .
+            s(get_string($labels[$page], 'local_ildm')) . '</a>';
     } else if ($page !== null && $feature !== null && !helper::enabled($feature)) {
-        echo s(get_string('scopefeatureoff', 'local_ildm'));
+        $pagehtml = s(get_string('scopefeatureoff', 'local_ildm'));
     } else {
-        echo '-';
+        $pagehtml = '-';
     }
-    echo '</td>';
-    echo '<td>' . ildm_scope_badge($status) . '</td>';
-    echo '<td>' . s($data) . '</td>';
-    echo '<td>' . s($check) . '</td>';
-    echo '</tr>';
+
+    echo '<article class="ildm-card ildm-scope-card">';
+    echo '<div class="ildm-scope-card-head">';
+    echo '<h3 class="ildm-scope-card-title">' . s($area) . '</h3>';
+    echo ildm_scope_badge($status);
+    echo '</div>';
+    echo '<div class="ildm-scope-card-link">' . s(get_string('scopepage', 'local_ildm')) . ': ' .
+        $pagehtml . '</div>';
+    echo '<dl class="ildm-scope-card-meta">';
+    echo '<dt>' . s(get_string('scopedata', 'local_ildm')) . '</dt><dd>' . s($data) . '</dd>';
+    echo '<dt>' . s(get_string('scopehowtotest', 'local_ildm')) . '</dt><dd>' . s($check) . '</dd>';
+    echo '</dl>';
+    echo '</article>';
 }
-echo '</tbody></table>';
+echo '</div>';
 \local_ildm\ui::footer();

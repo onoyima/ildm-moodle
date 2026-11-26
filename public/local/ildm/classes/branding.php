@@ -781,8 +781,9 @@ body.ildm-page .ildm-content > .row > [class*="col-"] {
     text-transform: uppercase;
     white-space: normal;
 }
-.ildm-content table.table th:last-child,
-.ildm-content table.table td:last-child {
+.ildm-content table.table .ildm-nowrap,
+.ildm-content table.table th.ildm-nowrap,
+.ildm-content table.table td.ildm-nowrap {
     white-space: nowrap;
 }
 .ildm-content table.table tbody td {
@@ -790,10 +791,104 @@ body.ildm-page .ildm-content > .row > [class*="col-"] {
     font-size: .86rem;
 }
 .ildm-content table.table tbody tr:hover { background: #f9fcfd; }
-.ildm-content .badge {
+
+/* Status badges work on every Moodle/Bootstrap version. */
+.ildm-content .badge,
+.ildm-content .ildm-badge {
+    display: inline-block;
+    border: 1px solid transparent;
     border-radius: 999px;
     padding: .38rem .7rem;
     font-size: .75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+.ildm-content .ildm-badge-success {
+    background: #e7f6ec;
+    border-color: #b7e1c4;
+    color: #176b3a;
+}
+.ildm-content .ildm-badge-warning {
+    background: #fff4d6;
+    border-color: #f5d77a;
+    color: #7a5600;
+}
+.ildm-content .ildm-badge-danger {
+    background: #fdeaea;
+    border-color: #f3b5b5;
+    color: #9b1c1c;
+}
+.ildm-content .ildm-badge-secondary {
+    background: #eef3f6;
+    border-color: #d5e1ea;
+    color: #4b6272;
+}
+
+/* Scope test map cards and status legend. */
+.ildm-scope-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .6rem;
+    margin: 0 0 1.1rem;
+}
+.ildm-scope-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .35rem .7rem;
+    border: 1px solid var(--ildm-line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ildm-ink);
+    font-size: .8rem;
+}
+.ildm-scope-grid { width: 100%; max-width: 100%; }
+.ildm-scope-card { min-height: 0; gap: .75rem; }
+.ildm-scope-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem;
+    flex-wrap: wrap;
+}
+.ildm-scope-card-title {
+    margin: 0;
+    color: var(--ildm-ink);
+    font-size: .98rem;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+.ildm-scope-card-link {
+    color: var(--ildm-muted);
+    font-size: .8rem;
+    overflow-wrap: anywhere;
+}
+.ildm-scope-card-link a { font-weight: 600; }
+.ildm-scope-card-meta {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .35rem .75rem;
+    margin: 0;
+}
+.ildm-scope-card-meta dt {
+    color: var(--ildm-primary);
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+.ildm-scope-card-meta dd {
+    margin: 0;
+    color: var(--ildm-ink);
+    font-size: .85rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 575.98px) {
+    .ildm-scope-card-meta { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
+    .ildm-scope-card-meta dd { margin-bottom: .45rem; }
 }
 .ildm-content .progress {
     height: .7rem;
