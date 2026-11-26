@@ -332,13 +332,92 @@ body.ildm-sidebar-collapsed .ildm-sidebar-toggle {
     font-size: .85rem;
 }
 
-/* Cards, tiles and dashboard grids. */
-.ildm-tile-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-    gap: var(--ildm-gutter);
+/* --------------------------------------------------------------------------
+   Shared component language: text, cards, boxes and tiles.
+   -------------------------------------------------------------------------- */
+.ildm-content {
+    min-width: 0;
+    color: var(--ildm-ink);
+    font-size: .92rem;
+    line-height: 1.55;
 }
-.ildm-tile {
+.ildm-content > p,
+.ildm-content .lead,
+.ildm-content .description {
+    max-width: 72ch;
+    margin: 0 0 .9rem;
+    color: var(--ildm-muted);
+    font-size: .9rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+.ildm-content h1,
+.ildm-content h2,
+.ildm-content h3,
+.ildm-content h4,
+.ildm-content h5,
+.ildm-content h6 {
+    margin: 1.15rem 0 .6rem;
+    color: var(--ildm-ink);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+.ildm-content h2,
+.ildm-content h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+.ildm-content h4,
+.ildm-content h5,
+.ildm-content h6 {
+    font-size: .98rem;
+    font-weight: 700;
+}
+.ildm-content small,
+.ildm-content .text-muted,
+.ildm-content .muted {
+    color: var(--ildm-muted);
+    overflow-wrap: anywhere;
+}
+.ildm-content .alert,
+.ildm-content .ildm-box,
+.ildm-content .card,
+.ildm-content .ildm-card {
+    min-width: 0;
+    max-width: 100%;
+    border: 1px solid var(--ildm-line);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 8px 20px rgba(18, 60, 77, .06);
+    overflow-wrap: anywhere;
+}
+.ildm-content .alert {
+    margin: 0 0 .9rem;
+    padding: .85rem 1rem;
+}
+.ildm-content .card-body,
+.ildm-content .ildm-box,
+.ildm-content .ildm-card {
+    padding: 1.15rem 1.25rem;
+}
+.ildm-content .card-title,
+.ildm-content .card-text {
+    margin-bottom: .5rem;
+    overflow-wrap: anywhere;
+}
+.ildm-content .card-text:last-child,
+.ildm-content .card-title:last-child { margin-bottom: 0; }
+
+.ildm-tile-grid,
+.ildm-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--ildm-gutter);
+    width: 100%;
+    max-width: 100%;
+}
+.ildm-tile,
+.ildm-content .ildm-card {
     display: flex;
     flex-direction: column;
     gap: .4rem;
@@ -367,6 +446,8 @@ body.ildm-sidebar-collapsed .ildm-sidebar-toggle {
 .ildm-tile-title {
     font-size: .94rem;
     font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
 }
 .ildm-tile p { margin: 0; }
 .ildm-tile-desc {
@@ -387,26 +468,13 @@ body.ildm-page .ildm-content > .row {
     margin-right: 0;
 }
 body.ildm-page .ildm-content > .row > [class*="col-"] {
+    min-width: 0;
     padding-left: calc(var(--ildm-gutter) / 2);
     padding-right: calc(var(--ildm-gutter) / 2);
 }
-.ildm-content .card,
-.ildm-content .card-body {
-    min-width: 0;
-}
-.ildm-content .card {
-    border: 1px solid var(--ildm-line);
-    border-radius: 14px;
-    box-shadow: 0 8px 20px rgba(18, 60, 77, .06);
-}
-.ildm-content .card-body { padding: 1.25rem; }
-.ildm-content .card-title,
-.ildm-content .card-text {
-    overflow-wrap: anywhere;
-}
 
 /* --------------------------------------------------------------------------
-   Forms: stable grid without breaking Moodle composite widgets.
+   Forms: one readable column, full-width controls, Moodle 5.3 DOM aware.
    -------------------------------------------------------------------------- */
 .ildm-content form.mform {
     width: 100%;
@@ -417,52 +485,83 @@ body.ildm-page .ildm-content > .row > [class*="col-"] {
     background: #fff;
     box-shadow: 0 8px 20px rgba(18, 60, 77, .06);
 }
-.ildm-content .mform fieldset,
-.ildm-content .mform .fieldset {
+
+/* Moodle 5.3 renders .row.fitem with .col-md-3/.col-md-9 children. Neutralise
+   the Bootstrap columns and stack label above control at every width. */
+.ildm-content .mform .fitem.row,
+.ildm-content .mform fieldset.fitem {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: .25rem !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 0 .85rem !important;
+    padding: .75rem 0 !important;
     border: 0;
-    padding: 0;
-    margin: 0;
-}
-.ildm-content .mform legend.ftoggler {
-    width: 100%;
-    padding: 0 0 .6rem;
-    margin: 0 0 .5rem;
-    border-bottom: 1px solid var(--ildm-line);
-    color: var(--ildm-ink);
-    font-size: 1rem;
-    font-weight: 700;
-}
-.ildm-content .mform .fitem {
-    display: grid;
-    grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr);
-    gap: 1rem;
-    align-items: start;
-    padding: .85rem 0;
     border-bottom: 1px solid #eef3f6;
 }
-.ildm-content .mform .fitem:last-child { border-bottom: 0; }
-.ildm-content .mform .fitemtitle,
-.ildm-content .mform .flabel {
-    padding-top: .45rem;
+.ildm-content .mform .fitem.row > *,
+.ildm-content .mform .fitem.row > .col-md-3,
+.ildm-content .mform .fitem.row > .col-md-9,
+.ildm-content .mform fieldset.fitem > * {
+    grid-column: 1 / -1 !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+
+/* Labels and descriptions. */
+.ildm-content .mform .fitem .col-form-label,
+.ildm-content .mform .fitem .fitemtitle,
+.ildm-content .mform .fitem .fstaticlabel {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 0 .25rem !important;
+    padding: 0 !important;
     color: var(--ildm-ink);
     font-size: .88rem;
     font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
 }
-.ildm-content .mform .felement { min-width: 0; }
-.ildm-content .mform .felement > input[type="text"],
-.ildm-content .mform .felement > input[type="password"],
-.ildm-content .mform .felement > input[type="email"],
-.ildm-content .mform .felement > input[type="url"],
-.ildm-content .mform .felement > input[type="number"],
-.ildm-content .mform .felement > select,
-.ildm-content .mform .felement > textarea,
-.ildm-content .mform .felement > .form-control,
-.ildm-content .mform .felement > .form-select,
-.ildm-content .form-control,
-.ildm-content .form-select {
-    display: block;
-    width: 100%;
-    max-width: 100%;
+.ildm-content .mform .fitem .col-form-label > label,
+.ildm-content .mform .fitem .col-form-label > span,
+.ildm-content .mform .fitem .col-form-label > p {
+    display: inline !important;
+    width: auto !important;
+    max-width: 100% !important;
+}
+.ildm-content .mform .fitem .form-label-addon {
+    display: inline-flex !important;
+    margin-left: .25rem !important;
+}
+
+/* Control containers. */
+.ildm-content .mform .felement,
+.ildm-content .mform .fitem > [data-fieldtype] {
+    display: block !important;
+    position: static;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+}
+
+/* Text-like controls. */
+.ildm-content .mform .fitem input.form-control:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="file"]),
+.ildm-content .mform .fitem textarea.form-control,
+.ildm-content .mform .fitem select.form-select,
+.ildm-content .mform .fitem select.form-control:not([size]):not([multiple]) {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
     min-height: 42px;
     padding: .6rem .75rem;
     border: 1px solid #d5e1ea;
@@ -471,77 +570,173 @@ body.ildm-page .ildm-content > .row > [class*="col-"] {
     color: var(--ildm-ink);
     font-size: .9rem;
 }
-.ildm-content .mform .felement > textarea {
+.ildm-content .mform .fitem textarea.form-control {
     min-height: 120px;
     line-height: 1.5;
     resize: vertical;
 }
+
+/* Composite widgets keep their natural sizing. */
+.ildm-content .mform .fdate_selector,
 .ildm-content .mform .fdate_time_selector {
-    display: flex;
+    display: flex !important;
     flex-wrap: wrap;
     gap: .35rem;
 }
-.ildm-content .mform .fdate_time_selector,
-.ildm-content .mform .fdate_time_selector select,
+.ildm-content .mform .fdate_selector .form-control,
+.ildm-content .mform .fdate_selector .form-select,
+.ildm-content .mform .fdate_time_selector .form-control,
 .ildm-content .mform .fdate_time_selector .form-select,
 .ildm-content .mform [data-fieldtype="autocomplete"] select,
 .ildm-content .mform [data-fieldtype="tags"] select,
 .ildm-content .mform .form-autocomplete-original-select,
 .ildm-content .mform select[size],
 .ildm-content .mform select[multiple],
+.ildm-content .mform input.form-check-input,
 .ildm-content .mform input[type="checkbox"],
 .ildm-content .mform input[type="radio"],
 .ildm-content .mform input[type="hidden"],
 .ildm-content .mform input[type="submit"],
-.ildm-content .mform input[type="button"] {
+.ildm-content .mform input[type="button"],
+.ildm-content .mform input[type="file"] {
     width: auto !important;
     max-width: 100% !important;
     min-height: 0 !important;
 }
-.ildm-content .mform .input-group > .form-control {
-    flex: 1 1 auto;
-    width: auto;
-}
-.ildm-content .mform .input-group-append .btn {
-    border-radius: 0 10px 10px 0;
-}
-.ildm-content .mform .filepicker-wrapper,
-.ildm-content .mform .filemanager-wrapper,
+
+/* File pickers and managers. */
+.ildm-content .mform [data-fieldtype="filepicker"] fieldset,
+.ildm-content .mform [data-fieldtype="filemanager"] fieldset,
+.ildm-content .mform [id^="filepicker-wrapper-"],
+.ildm-content .mform [id^="filemanager-wrapper-"],
+.ildm-content .mform .filepicker-filelist,
+.ildm-content .mform .filepicker-container,
+.ildm-content .mform .dndupload-target,
 .ildm-content .mform .filedisplay,
 .ildm-content .mform .draftfiles {
-    width: 100%;
-    max-width: 100%;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
 }
+.ildm-content .mform .fp-btn-choose {
+    max-width: 100%;
+    white-space: normal;
+}
+
+/* Password unmask: the visible control is an anchor with .form-control. */
+.ildm-content .mform [data-passwordunmask="wrapper"],
+.ildm-content .mform [data-passwordunmask="wrapper"] > .d-flex {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+}
+.ildm-content .mform [data-passwordunmask="editor"],
+.ildm-content .mform a.form-control[data-passwordunmask="edit"] {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.ildm-content .mform a.form-control[data-passwordunmask="edit"] {
+    min-height: 42px;
+    padding: .6rem .75rem;
+    line-height: 1.5;
+}
+.ildm-content .mform a[data-passwordunmask="unmask"] { flex: 0 0 auto !important; }
+
+/* Rich text editors. */
+.ildm-content .mform [data-fieldtype="editor"] > div,
+.ildm-content .mform .editor,
+.ildm-content .mform .tox-tinymce {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+}
+
+/* Section headers: .ftoggler is a div and the visible text is h3. */
+.ildm-content .mform .ftoggler {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100%;
+    margin: 0 0 .5rem !important;
+}
+.ildm-content .mform .ftoggler h3 {
+    margin: 0 !important;
+    padding-bottom: .5rem;
+    border-bottom: 1px solid var(--ildm-line);
+    color: var(--ildm-ink);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+/* Help, errors and validation. */
 .ildm-content .mform .fdescription,
-.ildm-content .mform .help-block {
+.ildm-content .mform .help-block:not(.invalid-feedback),
+.ildm-content .mform .form-text {
     margin-top: .35rem;
     color: var(--ildm-muted);
     font-size: .8rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
 }
-.ildm-content .mform .error,
-.ildm-content .mform .errorbox {
-    color: #b42318;
+.ildm-content .mform .fitem .form-control-feedback.invalid-feedback,
+.ildm-content .mform .fitem .invalid-feedback,
+.ildm-content .mform .fitem .error,
+.ildm-content .mform .fitem .errorbox {
+    width: 100%;
+    max-width: 100%;
+    margin: .35rem 0 0 !important;
+    color: #b42318 !important;
     font-size: .82rem;
-    margin-top: .35rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
 }
+.ildm-content .mform .is-invalid,
+.ildm-content .mform .is-invalid.form-control,
+.ildm-content .mform .is-invalid.form-select {
+    border-color: #dc3545 !important;
+}
+
+/* Action buttons: Moodle 5.3 uses the buttonar group. */
+.ildm-content .mform .fitem[data-groupname^="buttonar"],
+.ildm-content .mform .fitem.fitem_actionbuttons,
 .ildm-content .mform .form-actions,
 .ildm-content .mform .buttons {
-    display: flex;
-    flex-wrap: wrap;
+    display: flex !important;
+    flex-wrap: wrap !important;
     gap: .6rem;
-    justify-content: flex-start;
-    margin-top: 1rem;
-    padding-top: 1rem;
+    justify-content: flex-start !important;
+    width: 100%;
+    max-width: 100%;
+    margin-top: 1rem !important;
+    padding-top: 1rem !important;
     border-top: 1px solid var(--ildm-line);
+}
+.ildm-content .mform .fitem[data-groupname^="buttonar"] .d-flex.flex-wrap,
+.ildm-content .mform .fitem.fitem_actionbuttons .felement {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: .6rem;
+    width: 100%;
 }
 .ildm-content .mform .btn {
     border-radius: 10px;
     padding: .55rem 1.1rem;
     font-weight: 600;
 }
-.ildm-content .alert,
-.ildm-content #ildm-capture-status {
-    border-radius: 12px;
+.ildm-content .mform .fitem[data-groupname^="buttonar"] input[type="submit"].btn,
+.ildm-content .mform .fitem.fitem_actionbuttons .btn {
+    width: auto !important;
+    min-width: 8rem;
+    margin: 0 !important;
 }
 .ildm-content #ildm-capture-status { margin: 0; }
 
@@ -631,15 +826,6 @@ body.ildm-page a { color: var(--ildm-primary); }
 /* --------------------------------------------------------------------------
    Responsive behaviour aligned with Bootstrap breakpoints.
    -------------------------------------------------------------------------- */
-@media (min-width: 1200px) {
-    .ildm-content .mform .fitem {
-        grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr);
-    }
-    .ildm-content .mform .form-actions,
-    .ildm-content .mform .buttons {
-        justify-content: flex-end;
-    }
-}
 @media (min-width: 992px) and (max-width: 1199.98px) {
     :root { --ildm-sidebar-width: 248px; }
 }
@@ -714,13 +900,15 @@ body.ildm-page a { color: var(--ildm-primary); }
     }
 }
 @media (max-width: 767.98px) {
-    .ildm-content .mform .fitem {
-        grid-template-columns: 1fr;
-        gap: .35rem;
-        padding: .75rem 0;
-    }
-    .ildm-content .mform .fitemtitle,
-    .ildm-content .mform .flabel { padding-top: 0; }
+    .ildm-tile-grid,
+    .ildm-card-grid { grid-template-columns: minmax(0, 1fr); }
+    .ildm-content .card-body,
+    .ildm-content .ildm-box,
+    .ildm-content .ildm-card { padding: 1rem; }
+    .ildm-content > p,
+    .ildm-content .lead,
+    .ildm-content .description { max-width: none; }
+    body.ildm-page .ildm-content > .row > [class*="col-"] { padding-left: 0; padding-right: 0; }
 }
 @media (max-width: 575.98px) {
     :root {
@@ -734,8 +922,12 @@ body.ildm-page a { color: var(--ildm-primary); }
         align-items: flex-start;
     }
     .ildm-content form.mform { padding: .75rem; }
+    .ildm-content .mform .fitem[data-groupname^="buttonar"] .btn,
+    .ildm-content .mform .fitem.fitem_actionbuttons .btn,
     .ildm-content .mform .form-actions .btn,
-    .ildm-content .mform .buttons .btn { width: 100%; }
+    .ildm-content .mform .buttons .btn {
+        width: 100% !important;
+    }
 }
 CSS;
 

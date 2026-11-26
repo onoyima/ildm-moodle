@@ -32,6 +32,26 @@ class dynamic {
         return is_array($decoded) ? $decoded : $default;
     }
 
+    /**
+     * Normalise configured headers into the list of strings expected by curl.
+     * Accepts either ["Name: value", ...] or {"Name": "value", ...}.
+     */
+    public static function header_lines($value): array {
+        $decoded = self::decode_json($value, []);
+        $lines = [];
+        foreach ($decoded as $key => $item) {
+            if (is_int($key) && is_string($item)) {
+                $line = trim($item);
+                if ($line !== '') {
+                    $lines[] = $line;
+                }
+            } else if (is_string($key) && is_scalar($item)) {
+                $lines[] = $key . ': ' . (string)$item;
+            }
+        }
+        return $lines;
+    }
+
     public static function encode_json(array $value): string {
         return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
     }
@@ -95,12 +115,55 @@ class dynamic {
         ];
     }
 
+    /**
+     * Obtain an OAuth 2.0 access token using the client credentials grant.
+     * This is the standard flow used by Oracle Fusion HCM/PMS REST APIs.
+     */
+    protected static function oauth_token(\stdClass $integration): string {
+        $tokenurl = trim((string)($integration->tokenurl ?? ''));
+        $clientid = trim((string)($integration->clientid ?? ''));
+        $clientsecret = trim((string)($integration->clientsecret ?? ''));
+
+        if ($tokenurl === '' || $clientid === '' || $clientsecret === '') {
+            throw new \moodle_exception('integrationoauthmissing', 'local_ildm');
+        }
+        if (filter_var($tokenurl, FILTER_VALIDATE_URL) === false) {
+            throw new \moodle_exception('integrationoauthurl', 'local_ildm');
+        }
+
+        $params = ['grant_type' => 'client_credentials'];
+        $scope = trim((string)($integration->oauthscope ?? ''));
+        if ($scope !== '') {
+            $params['scope'] = $scope;
+        }
+
+        $curl = new \curl();
+        $curl->setHeader([
+            'Accept: application/json',
+            'Content-Type: application/x-www-form-urlencoded',
+            'Authorization: Basic ' . base64_encode($clientid . ':' . $clientsecret),
+        ]);
+        $response = $curl->post($tokenurl, http_build_query($params), ['timeout' => 30]);
+        if ($response === false || $curl->get_errno()) {
+            throw new \moodle_exception('integrationrequestfailed', 'local_ildm', '', $curl->error);
+        }
+
+        $decoded = json_decode((string)$response, true);
+        if (!is_array($decoded) || empty($decoded['access_token'])) {
+            throw new \moodle_exception('integrationoauthfailed', 'local_ildm');
+        }
+        return (string)$decoded['access_token'];
+    }
+
     public static function run_integration(\stdClass $integration): void {
         global $DB;
 
-        $headers = self::decode_json($integration->headers, []);
+        $headers = self::header_lines($integration->headers);
         $headers[] = 'Accept: application/json';
-        if (trim((string)$integration->token) !== '') {
+        $authmethod = trim((string)($integration->authmethod ?? 'none'));
+        if ($authmethod === 'oauth2_client_credentials') {
+            $headers[] = 'Authorization: Bearer ' . self::oauth_token($integration);
+        } else if (trim((string)$integration->token) !== '') {
             $headers[] = 'Authorization: Bearer ' . trim((string)$integration->token);
         }
 

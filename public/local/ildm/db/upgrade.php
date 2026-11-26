@@ -161,5 +161,25 @@ function xmldb_local_ildm_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112700, 'local', 'ildm');
     }
 
+    if ($oldversion < 2026112701) {
+        $table = new xmldb_table('ildm_integration');
+        $fields = [
+            ['authmethod', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'none', 'token'],
+            ['tokenurl', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'authmethod'],
+            ['clientid', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'tokenurl'],
+            ['clientsecret', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'clientid'],
+            ['oauthscope', XMLDB_TYPE_CHAR, '255', null, null, null, null, 'clientsecret'],
+        ];
+        foreach ($fields as $field) {
+            $xmldbfield = new xmldb_field(
+                $field[0], $field[1], $field[2], $field[3], $field[4], $field[5], $field[6], $field[7]
+            );
+            if (!$dbman->field_exists($table, $xmldbfield)) {
+                $dbman->add_field($table, $xmldbfield);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026112701, 'local', 'ildm');
+    }
+
     return true;
 }

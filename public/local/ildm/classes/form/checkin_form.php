@@ -34,7 +34,11 @@ class checkin_form extends \moodleform {
             $mform->addElement('hidden', $field, '');
             $mform->setType($field, PARAM_RAW);
         }
-        $mform->addElement('button', 'capture', get_string('capture', 'local_ildm'), ['id' => 'ildm-capture']);
+        $maxaccuracy = (int)\local_ildm\helper::config('maxlocationaccuracy', 100);
+        $mform->addElement('button', 'capture', get_string('capture', 'local_ildm'), [
+            'id' => 'ildm-capture',
+            'data-maxaccuracy' => $maxaccuracy,
+        ]);
         $mform->addElement('static', 'capturestatus', '', '<div id="ildm-capture-status" class="alert alert-info">.</div>');
         $this->add_action_buttons(true, get_string('recordattendance', 'local_ildm'));
     }

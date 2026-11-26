@@ -36,7 +36,7 @@ require_once($CFG->dirroot . '/course/lib.php');
 require_once($CFG->dirroot . '/calendar/lib.php');
 
 $force = in_array('--force', $argv ?? [], true);
-$seedversion = '20261126-demo-2';
+$seedversion = '20261126-demo-3';
 
 if (!$force && (string)get_config('local_ildm', 'demoseedversion') === $seedversion) {
     echo "ILDM demo data is already seeded. Use --force to refresh it.\n";
@@ -358,12 +358,12 @@ $integrations = [
     [
         'DEMO: Oracle HCM (not connected)', 'hcm',
         'https://hcm.example.invalid/api/employees',
-        'Demo configuration only - no live Oracle HCM connector is implemented.',
+        'Generic REST/OAuth2 connector available; add tenant URL and credentials, then enable.',
     ],
     [
         'DEMO: PMS (not connected)', 'pms',
         'https://pms.example.invalid/api/reviews',
-        'Demo configuration only - no live PMS connector is implemented.',
+        'Generic REST/OAuth2 connector available; add tenant URL and credentials, then enable.',
     ],
 ];
 foreach ($integrations as $integration) {
@@ -374,8 +374,13 @@ foreach ($integrations as $integration) {
         'type' => $type,
         'endpoint' => $endpoint,
         'token' => null,
+        'authmethod' => 'none',
+        'tokenurl' => '',
+        'clientid' => '',
+        'clientsecret' => '',
+        'oauthscope' => '',
         'method' => 'GET',
-        'headers' => '{"Accept":"application/json"}',
+        'headers' => '["Accept: application/json"]',
         'payloadtemplate' => null,
         'recordspath' => 'records',
         'externalpath' => 'id',

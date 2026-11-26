@@ -3,6 +3,8 @@
 This is a **test-only** configuration. It does not touch your existing Moodle,
 CBT/exam portals, Apache, MySQL, or port 80/443/8080.
 
+For day-to-day usage, see [USER-GUIDE.md](USER-GUIDE.md).
+
 ## What was configured
 
 - URL: `http://localhost:8081`
@@ -57,6 +59,7 @@ containers once, then seed the demo data:
 ```bash
 cd /var/www/ildm-moodle
 sudo docker compose up -d
+sudo docker compose exec -T web php admin/cli/upgrade.php --non-interactive
 sudo docker compose exec -T web php public/local/ildm/cli/seed_demo.php --force
 ```
 

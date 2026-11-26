@@ -26,6 +26,24 @@ class integration_form extends \moodleform {
         $mform->addRule('endpoint', null, 'required');
         $mform->addElement('passwordunmask', 'token', get_string('integrationtoken', 'local_ildm'), ['size' => 60]);
         $mform->setType('token', PARAM_RAW_TRIMMED);
+        $mform->addElement('select', 'authmethod', get_string('integrationauthmethod', 'local_ildm'), [
+            'none' => get_string('integrationauthnone', 'local_ildm'),
+            'bearer' => get_string('integrationauthbearer', 'local_ildm'),
+            'oauth2_client_credentials' => get_string('integrationauthoauth2', 'local_ildm'),
+        ]);
+        $mform->setDefault('authmethod', 'none');
+        $mform->addElement('text', 'tokenurl', get_string('integrationtokenurl', 'local_ildm'), ['size' => 80]);
+        $mform->setType('tokenurl', PARAM_URL);
+        $mform->hideIf('tokenurl', 'authmethod', 'neq', 'oauth2_client_credentials');
+        $mform->addElement('text', 'clientid', get_string('integrationclientid', 'local_ildm'), ['size' => 60]);
+        $mform->setType('clientid', PARAM_RAW_TRIMMED);
+        $mform->hideIf('clientid', 'authmethod', 'neq', 'oauth2_client_credentials');
+        $mform->addElement('passwordunmask', 'clientsecret', get_string('integrationclientsecret', 'local_ildm'), ['size' => 60]);
+        $mform->setType('clientsecret', PARAM_RAW_TRIMMED);
+        $mform->hideIf('clientsecret', 'authmethod', 'neq', 'oauth2_client_credentials');
+        $mform->addElement('text', 'oauthscope', get_string('integrationoauthscope', 'local_ildm'), ['size' => 60]);
+        $mform->setType('oauthscope', PARAM_RAW_TRIMMED);
+        $mform->hideIf('oauthscope', 'authmethod', 'neq', 'oauth2_client_credentials');
         $mform->addElement('select', 'method', get_string('integrationmethod', 'local_ildm'), [
             'GET' => 'GET',
             'POST' => 'POST',
@@ -67,6 +85,20 @@ class integration_form extends \moodleform {
             json_decode((string)$data[$key], true);
             if (json_last_error() !== JSON_ERROR_NONE) {
                 $errors[$key] = get_string('invalidjson', 'local_ildm');
+            }
+        }
+        if (($data['authmethod'] ?? 'none') === 'oauth2_client_credentials') {
+            $tokenurl = trim((string)($data['tokenurl'] ?? ''));
+            if ($tokenurl === '') {
+                $errors['tokenurl'] = get_string('integrationoauthmissing', 'local_ildm');
+            } else if (filter_var($tokenurl, FILTER_VALIDATE_URL) === false) {
+                $errors['tokenurl'] = get_string('integrationoauthurl', 'local_ildm');
+            }
+            if (trim((string)($data['clientid'] ?? '')) === '') {
+                $errors['clientid'] = get_string('integrationoauthmissing', 'local_ildm');
+            }
+            if (trim((string)($data['clientsecret'] ?? '')) === '') {
+                $errors['clientsecret'] = get_string('integrationoauthmissing', 'local_ildm');
             }
         }
         if ((int)$data['interval'] < 60) {

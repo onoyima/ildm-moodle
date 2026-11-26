@@ -184,6 +184,9 @@ class ui {
 
     var content = document.querySelector('.ildm-content');
     if (content) {
+        Array.prototype.forEach.call(content.querySelectorAll('form.mform'), function(form) {
+            form.classList.add('full-width-labels');
+        });
         Array.prototype.forEach.call(content.querySelectorAll('table.table'), function(table) {
             if (table.parentNode && table.parentNode.classList.contains('ildm-table-scroll')) {
                 return;
