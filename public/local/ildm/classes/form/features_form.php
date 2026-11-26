@@ -17,6 +17,7 @@ class features_form extends \moodleform {
             'dashboard' => 'featuredashboard',
             'certificates' => 'featurecertificates',
             'hcm' => 'featurehcm',
+            'faceprofile' => 'featurefaceprofile',
         ];
         foreach ($features as $key => $string) {
             $name = 'feature_' . $key;
@@ -50,6 +51,9 @@ class features_form extends \moodleform {
         $mform->addElement('passwordunmask', 'face_api_token', get_string('faceapitoken', 'local_ildm'), ['size' => 40]);
         $mform->setType('face_api_token', PARAM_RAW);
         $mform->setDefault('face_api_token', \local_ildm\helper::config('face_api_token', ''));
+        $mform->addElement('text', 'face_tolerance', get_string('facetolerance', 'local_ildm'), ['size' => 10]);
+        $mform->setType('face_tolerance', PARAM_RAW);
+        $mform->setDefault('face_tolerance', \local_ildm\helper::config('face_tolerance', 0.6));
 
         $this->add_action_buttons();
     }
@@ -76,6 +80,10 @@ class features_form extends \moodleform {
         }
         if (!empty($data['feature_faceapi']) && trim((string)$data['face_api_url']) === '') {
             $errors['face_api_url'] = get_string('required');
+        }
+        $tolerance = (float)($data['face_tolerance'] ?? 0.6);
+        if ($tolerance < 0.2 || $tolerance > 1) {
+            $errors['face_tolerance'] = get_string('facetoleranceinvalid', 'local_ildm');
         }
         return $errors;
     }

@@ -28,11 +28,12 @@ class ui {
                 ['sessions.php', 'sessions', 'local/ildm:manage', null],
                 ['venues.php', 'venues', 'local/ildm:manage', 'checkin'],
                 ['checkin.php', 'checkin', 'local/ildm:view', 'checkin'],
-                ['face.php', 'faceenrolment', 'local/ildm:view', 'checkin'],
+                ['face.php', 'faceenrolment', 'local/ildm:view', null],
             ],
             'navadministration' => [
                 ['branding.php', 'branding', 'local/ildm:manage', null],
                 ['features.php', 'features', 'local/ildm:manage', null],
+                ['proctoring.php', 'proctoring', 'local/ildm:manage', null],
                 ['plugins.php', 'plugins', 'local/ildm:manage', null],
                 ['costs.php', 'costs', 'local/ildm:manage', 'costs'],
                 ['reports.php', 'reports', 'local/ildm:manage', null],
@@ -58,6 +59,9 @@ class ui {
         }
         if ($file === 'settings.php') {
             return 'index.php';
+        }
+        if (in_array($file, ['login_face.php', 'quiz_gate.php'], true)) {
+            return 'proctoring.php';
         }
         return $file;
     }

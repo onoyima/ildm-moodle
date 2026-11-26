@@ -69,9 +69,15 @@ def verify():
     if reference_encoding is None:
         return jsonify({"verified": False, "error": "no_face_reference"}), 422
 
+    try:
+        tolerance = float(payload.get("tolerance", TOLERANCE))
+    except (TypeError, ValueError):
+        tolerance = TOLERANCE
+    tolerance = max(0.2, min(1.0, tolerance))
+
     distance = float(face_recognition.face_distance([reference_encoding], selfie_encoding)[0])
-    verified = bool(distance <= TOLERANCE)
-    return jsonify({"verified": verified, "distance": distance, "tolerance": TOLERANCE})
+    verified = bool(distance <= tolerance)
+    return jsonify({"verified": verified, "distance": distance, "tolerance": tolerance})
 
 
 if __name__ == "__main__":

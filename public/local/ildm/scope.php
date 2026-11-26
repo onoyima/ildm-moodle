@@ -21,11 +21,15 @@ $counts = [
     'integrations' => $DB->count_records('ildm_integration'),
     'training' => $DB->count_records('ildm_training'),
     'support' => $DB->count_records('ildm_support'),
+    'proctors' => $DB->count_records('ildm_quiz_proctor'),
+    'profiles' => $DB->count_records_select('files',
+        "component = 'local_ildm' AND filearea = 'facereference' AND filename <> '.'"),
 ];
 
 $labels = [
     'branding.php' => 'branding',
     'features.php' => 'features',
+    'proctoring.php' => 'proctoring',
     'plugins.php' => 'plugins',
     'nominations.php' => 'nominations',
     'sessions.php' => 'sessions',
@@ -79,9 +83,22 @@ $rows = [
     ['Geofenced check-in', 'checkin.php', 'local/ildm:view', 'checkin', 'scopeimplemented',
         $counts['checkins'] . ' check-ins with distance and status.',
         'Choose a venue, click Capture, allow location and camera, then submit. Accuracy above the configured limit is rejected; browser location needs localhost or HTTPS.'],
-    ['Face enrolment / image upload', 'face.php', 'local/ildm:view', 'checkin', 'scopepartial',
-        helper::reference_image((int)$USER->id) === '' ? 'No reference image for your account yet.' : 'Reference image saved for your account.',
-        'Upload a JPG or PNG at least 96x96 px. This skeleton validates the image file; it does not detect a face locally.'],
+    ['Face enrolment / image upload', 'face.php', 'local/ildm:view', null, 'scopeimplemented',
+        $counts['profiles'] . ' saved reference images. Your account: ' .
+        (helper::reference_image((int)$USER->id) === '' ? 'no image' : 'image saved') . '.',
+        'Upload a JPG/PNG at least 96x96 px. After the first upload the image is locked until an administrator unlocks it globally or for you.'],
+    ['Login identity face check', 'face.php', 'local/ildm:view', 'faceprofile', 'scopeimplemented',
+        'Session-based webcam check against the saved profile image; administrators bypass the gate.',
+        'Log in as a demo learner, allow the camera, capture a photo, then confirm. Moodle only continues after the built-in face service verifies the match.'],
+    ['Per-quiz face and venue gate', 'proctoring.php', 'local/ildm:manage', null, 'scopeimplemented',
+        $counts['proctors'] . ' configured quizzes; ' . $counts['venues'] . ' venues available.',
+        'Tick face and/or venue checks for a quiz, then open the quiz URL directly. You are redirected to the ILDM gate until both checks pass.'],
+    ['Sample profile images', 'face.php', 'local/ildm:view', null, 'scopeimplemented',
+        '4 fictional JPG headshots in the samples folder.',
+        'Download one on the Face enrolment page and upload it. They test the upload flow; use a real front-facing photo for reliable face matching.'],
+    ['Enrolled course access identity gate', null, null, 'faceprofile', 'scopepartial',
+        'Profile image and login face check run on dashboard, course and quiz entry pages.',
+        'Open a course as a learner without a profile image or face check; you are redirected first. Venue geofencing is selected per quiz.'],
     ['Budget and cost tracking', 'costs.php', 'local/ildm:manage', 'costs', 'scopeimplemented',
         $counts['budget'] . ' budget lines with spend and remaining.',
         'Edit a budget line and confirm the totals recalculate.'],
@@ -135,6 +152,8 @@ $summary = [
     ['Check-ins', $counts['checkins']],
     ['Budget lines', $counts['budget']],
     ['Reports', $counts['reports']],
+    ['Proctored quizzes', $counts['proctors']],
+    ['Profile images', $counts['profiles']],
 ];
 foreach ($summary as $item) {
     echo '<div class="ildm-tile"><span class="ildm-tile-title">' . s($item[0]) . '</span>';

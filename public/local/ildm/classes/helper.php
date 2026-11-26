@@ -18,6 +18,7 @@ class helper {
             'certificates' => 0,
             'hcm' => 0,
             'faceapi' => 0,
+            'faceprofile' => 1,
         ];
         $value = self::config('feature_' . $feature, $defaults[$feature] ?? 0);
         return (bool)$value;
@@ -220,6 +221,7 @@ class helper {
             'userid' => $userid,
             'image' => $image,
             'reference' => $reference,
+            'tolerance' => (float)self::config('face_tolerance', 0.6),
         ]), ['timeout' => 30]);
         if ($response === false || $curl->get_errno()) {
             return ['status' => 'pending', 'distance' => 0.0];
@@ -233,5 +235,82 @@ class helper {
             'status' => $verified ? 'verified' : 'failed',
             'distance' => isset($decoded['distance']) ? (float)$decoded['distance'] : 0.0,
         ];
+    }
+
+    /** Moodle module id for mod_quiz, or zero when the quiz module is absent. */
+    public static function quiz_module_id(): int {
+        global $DB;
+        return (int)$DB->get_field('modules', 'id', ['name' => 'quiz']);
+    }
+
+    /** Course-module id for a quiz instance, or zero when it is missing. */
+    public static function quiz_cmid(int $quizid): int {
+        global $DB;
+        $moduleid = self::quiz_module_id();
+        if (!$moduleid) {
+            return 0;
+        }
+        return (int)$DB->get_field('course_modules', 'id', ['module' => $moduleid, 'instance' => $quizid]);
+    }
+
+    /** Admin proctoring settings for one course module. */
+    public static function proctor_config(int $cmid): ?\stdClass {
+        global $DB;
+        $config = $DB->get_record('ildm_quiz_proctor', ['cmid' => $cmid]);
+        return $config ?: null;
+    }
+
+    /** True when a user may replace their saved reference image. */
+    public static function profile_locked(int $userid): bool {
+        global $DB;
+        if ((int)self::config('face_profile_unlock_all', 0) === 1) {
+            return false;
+        }
+        $row = $DB->get_record('ildm_face_lock', ['userid' => $userid], 'locked');
+        return !$row || (int)$row->locked === 1;
+    }
+
+    /** Persist a per-user profile image lock. */
+    public static function set_profile_lock(int $userid, bool $locked, int $unlockedby = 0): void {
+        global $DB;
+        $now = time();
+        $row = $DB->get_record('ildm_face_lock', ['userid' => $userid]);
+        $data = (object)[
+            'userid' => $userid,
+            'locked' => $locked ? 1 : 0,
+            'unlockedby' => $unlockedby,
+            'timemodified' => $now,
+        ];
+        if ($row) {
+            $data->id = $row->id;
+            $DB->update_record('ildm_face_lock', $data);
+        } else {
+            $DB->insert_record('ildm_face_lock', $data);
+        }
+    }
+
+    /** Seconds a quiz verification token remains valid. */
+    public static function proctor_token_lifetime(): int {
+        return max(60, (int)self::config('proctor_token_lifetime', 900));
+    }
+
+    /** True when the current session has a recent verification for this quiz. */
+    public static function proctor_token_valid(int $cmid): bool {
+        global $SESSION;
+        $tokens = $SESSION->ildm_proctor ?? [];
+        if (!is_array($tokens)) {
+            return false;
+        }
+        $issued = (int)($tokens[$cmid] ?? 0);
+        return $issued > 0 && (time() - $issued) <= self::proctor_token_lifetime();
+    }
+
+    /** Record a successful verification for this quiz in the current session. */
+    public static function mark_proctor_token(int $cmid): void {
+        global $SESSION;
+        if (!isset($SESSION->ildm_proctor) || !is_array($SESSION->ildm_proctor)) {
+            $SESSION->ildm_proctor = [];
+        }
+        $SESSION->ildm_proctor[$cmid] = time();
     }
 }

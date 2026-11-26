@@ -1,8 +1,13 @@
 # ILDM + Moodle user guide
 
-This guide covers the isolated ILDM test deployment running at
-`http://localhost:8081`. It explains how to use Moodle, the ILDM admin workspace,
-geospatial check-in, image enrolment and external integrations.
+This guide covers the isolated ILDM test deployment at `http://localhost:8081`.
+It explains Moodle basics, the ILDM admin workspace, profile-image enrolment,
+login face checks, per-quiz proctoring, geospatial check-in, sample images and
+the external HCM/PMS connector.
+
+ILDM changes are confined to this Docker project. Existing Moodle on port `80`,
+CBT/`exam.local` on port `8080`, MySQL on `3306`, `/var/moodledata`, Apache and
+other Docker projects are not touched.
 
 ## 1. What is running
 
@@ -15,8 +20,9 @@ geospatial check-in, image enrolment and external integrations.
 | Demo course | `ILDMDEMO` — ILDM Demo - Leadership Development Programme |
 | Docker project | `ildm_test` |
 | Host port | `8081` |
+| Face service | Docker service `face:8000`, internal only |
 | Theme | `ildm` |
-| Existing Moodle/CBT | Untouched on port `80` |
+| Existing Moodle/CBT | Untouched on ports `80` and `8080` |
 
 Use `sudo docker compose` from `/var/www/ildm-moodle`. `docker-compose` v1 does
 not work on this server.
@@ -30,12 +36,14 @@ sudo docker compose logs -f cron
 sudo docker compose down
 ```
 
-## 2. First-run setup
+## 2. First-run setup and upgrades
 
-The demo data is idempotent. Refresh it whenever you want a clean test set:
+Demo data is idempotent. After pulling new code, rebuild the face service,
+apply the database upgrade, refresh the seed data and purge caches:
 
 ```bash
 cd /var/www/ildm-moodle
+sudo docker compose up -d --build face
 sudo docker compose exec -T web php admin/cli/upgrade.php --non-interactive
 sudo docker compose exec -T web php public/local/ildm/cli/seed_demo.php --force
 sudo docker compose exec -T web php admin/cli/purge_caches.php
@@ -45,33 +53,41 @@ Then hard-refresh the browser with `Ctrl+F5`.
 
 The seeder creates users, a course, venues, sessions, nominations, budgets,
 check-ins, content items, reports, a CSV mapping, disabled HCM/PMS integration
-configs, training items and support tickets.
+configs, training items and support tickets. It does **not** create Moodle quiz
+activities; create one in the demo course before configuring quiz proctoring.
+
+Sample profile images can be regenerated locally with:
+
+```bash
+php public/local/ildm/cli/generate_samples.php
+```
 
 ## 3. Moodle basics
 
 1. Open `http://localhost:8081`.
 2. Log in as `admin` / `AdminTest2026!`.
 3. The ILDM theme is active. On ILDM pages, the left rail is the only sidebar;
-   Moodle's Boost drawers are hidden there.
-4. The demo course `ILDMDEMO` is available in **Dashboard → My courses**.
-   It exists so nominations and sessions have a real course to reference.
-5. The demo users can be found in **Site administration → Users → Accounts →
-   Browse users**. Search for `ildm`.
+   Moodle Boost drawers are hidden there.
+4. The demo course `ILDMDEMO` is in **Dashboard → My courses**.
+5. Demo users are under **Site administration → Users → Accounts → Browse
+   users**. Search for `ildm`.
 6. ILDM capabilities are under **Site administration → Users → Define roles**.
-   The admin has all of them; demos use the same login for simplicity.
+   The admin has all of them; demo users rely on the standard authenticated user
+   role.
 
 The ILDM workspace is reached from **ILDM → Control centre** or the ILDM left
-rail. The rail is 280px wide and open by default. Click `☰` to collapse it to a
-76px icon rail. Below 992px it becomes a horizontal navigation bar.
+rail. The rail is 280px wide, fixed to the extreme left and open by default.
+Click `☰` to collapse it to a 76px icon rail. Below 992px it becomes a
+horizontal navigation bar.
 
 ## 4. Start here: Scope test map
 
-Open **ILDM → Scope test map**. It is the fastest way to test the whole system.
-It shows:
+Open **ILDM → Scope test map**. It shows:
 
 - what is implemented, partial or not implemented;
 - how many demo records exist;
-- exactly what to click on each page.
+- the exact page and action to test;
+- current counts for proctored quizzes and saved profile images.
 
 Always start a test pass there.
 
@@ -79,142 +95,242 @@ Always start a test pass there.
 
 | Page | What to do |
 | --- | --- |
-| Dashboard | Confirm live counts for nominations, venues, sessions and check-ins. Approve a nomination or add a check-in, then reload to see the numbers change. |
-| Control centre | Use the cards to jump to major areas. This is the ILDM home page. |
-| Nominations | Open a pending demo nomination, click **Approve** or **Reject**, and confirm the badge changes. |
-| Sessions | Edit a demo session, save it, and confirm a Moodle calendar event is created/updated. |
-| Venues | Edit the Abuja venue latitude/longitude/radius. These values drive geofenced check-in. |
+| Dashboard | Confirm live counts. Approve a nomination or add a check-in, then reload. |
+| Control centre | Jump to major ILDM areas. This is the ILDM home page. |
+| Scope test map | Verify every implemented area and its demo data. |
+| Nominations | Approve or reject a pending demo nomination; the badge changes. |
+| Sessions | Edit a session and confirm the Moodle calendar event is created/updated. |
+| Venues | Edit venue latitude, longitude and radius. These drive check-in and quiz venue gates. |
 | Check-in | Choose a venue, click **Capture**, allow location and camera, then submit. |
-| Face enrolment | Upload a JPG/PNG of at least 96x96 px. This saves a reference image for your account. |
-| Branding | Change tagline/colours, save, reload. Restore the demo colours when finished. |
-| Features | Enable/disable features and watch the ILDM sidebar links change. Also sets currency and the default venue/accuracy values. |
-| Plugins | Review the required/recommended plugin catalogue. This is a readiness register. |
-| Costs | Edit a budget line and verify budget/spent/remaining totals. |
-| Reports | Click **Run** on a demo report, then **CSV** to download it. |
-| Content repository | Add/edit an item. This is a link-based inventory, not a real content library. |
-| Migration | Open the demo CSV mapping to see how CSV columns map to ILDM fields, then upload a CSV to import. |
-| External integrations | Create/edit an HCM or PMS connector, configure REST + OAuth2, and run it. Demo rows are disabled. |
-| Rollout | Add/edit training items and support tickets. This is an admin register, not a full rollout workflow. |
-| Scope test map | Return here after each change to verify the whole surface. |
+| Face enrolment | Upload a JPG/PNG, see the first-upload lock, and download sample images. |
+| Quiz proctoring | Select quizzes, require face/venue checks, set token lifetime, and unlock profile images. |
+| Branding | Change tagline/colours, save, reload, then restore demo colours. |
+| Features | Toggle features, set currency, default venue, accuracy, face tolerance, and watch sidebar links change. |
+| Plugins | Review the readiness catalogue. |
+| Costs | Edit a budget line and verify totals. |
+| Reports | Run a demo report, then export CSV. |
+| Content repository | Add/edit a link-based inventory item. |
+| Migration | Open the demo CSV mapping, then upload a CSV to import. |
+| External integrations | Configure REST/OAuth2 connectors. Demo rows are disabled. |
+| Rollout | Add training items and support tickets. |
 
-## 6. Geospatial check-in — how it works
+## 6. First login for a learner: required profile image + face check
 
-Browser geolocation works on `http://localhost` or over HTTPS. From another
-computer over plain HTTP it will be blocked; use HTTPS or keep testing on this
-machine.
+The profile-image rule is controlled by **Features → Require profile image and
+login face check** (`feature_faceprofile`, on by default). Users who hold
+`local/ildm:manage`, including the admin, bypass this flow for testing and
+administration.
 
-1. Open **ILDM → Check-in**.
-2. Select a venue, for example **Demo - Abuja Conference Centre**.
-3. Select the demo course and enter a session name.
-4. Click **Capture**.
-5. Allow **location** and **camera** when the browser asks.
-6. The page reads GPS coordinates, checks the reported accuracy against
-   `maxlocationaccuracy` (default 100 m), captures a square camera frame, and
-   stores it in the hidden form fields.
-7. Click **Record attendance**.
-8. Moodle calculates the distance from the selected venue using the Haversine
-   formula. If the distance is inside the venue radius, status is **verified**;
-   otherwise it is **failed**.
-9. The result appears in the check-in table with distance in km.
+1. Log in as `ildmlearner1` / `DemoPass2026!`.
+2. On the dashboard, course page or quiz page, ILDM redirects to **Facial
+   recognition enrolment**.
+3. Upload a clear JPG or PNG front-facing photo. It must be at least `96x96` px.
+4. Click **Save reference image**.
+5. The image is stored in Moodle file storage as `face_<userid>.jpg` and is
+   immediately locked. The page shows the locked notice.
+6. ILDM then redirects to **Confirm your identity**.
+7. Allow camera access, click **Capture photo**, then click **Confirm your
+   identity**.
+8. The photo is compared server-side with the saved reference image by the
+   built-in face service. Only a verified match continues to the original page.
 
-Notes:
+On subsequent logins the user is not asked to upload again. They are asked for
+a webcam face check before continuing. The verification is stored in the
+current Moodle session; logging out and back in requires a new face check.
 
-- If accuracy is too high, capture stops with an exact message. Try near a
-  window or outdoors.
-- If face API is enabled, the selfie is sent server-side to the internal face
-  service. Otherwise `facestatus` stays `pending`.
-- The capture rejects missing venue, insecure origin, denied permissions,
-  location timeout, and poor accuracy before the form can be submitted.
-- Server-side validation is authoritative; hidden fields are never trusted.
+If a user has no reference image, ILDM keeps sending them back to face
+enrolment. If the face service is unavailable or returns an error, the check
+fails closed and the user cannot continue.
 
-## 7. Face enrolment and image upload
+## 7. Profile image lock and admin unlock
 
-1. Open **ILDM → Face enrolment**.
-2. Choose a real JPG or PNG, at least `96x96` px.
-3. Click **Save reference image**.
-4. The file is saved in Moodle file storage as `face_<userid>.jpg`.
-5. The page states whether a reference image exists.
+After the first successful upload, `ildm_face_lock` records the user as locked.
+The learner cannot replace the image through the normal form. An administrator
+opens **ILDM → Quiz proctoring** and chooses one of:
 
-If an image is rejected, the red alert now gives the exact reason, for example
-`detected type is text/plain; use JPG or PNG` or
-`image is 64x64 px (minimum 96x96 px)`. The validator accepts raw file-picker
-bytes and base64 camera captures.
+- **Allow all users to replace their profile image** — a global override. When
+  ticked, every user can replace their image, regardless of the per-user rows.
+- The **Unlocked** checkbox for one user — allows only that user to replace the
+  image.
 
-## 8. Oracle HCM and PMS integrations
+Save the form. The user can then revisit **Face enrolment** and upload again.
+The next successful upload re-locks that user's image.
 
-There are official Oracle Fusion HCM REST APIs for workforce data such as
-workers and assignments, and performance data such as goals and review
-documents. Exact resource names, query parameters and required privileges vary
-by Oracle release and by what your subscription has enabled. Check your tenant's
-**APIs & Schema / REST API** catalogue.
+If an admin unlocks a user but the user still sees the locked notice, purge
+caches and reload; the lock is read directly from the database, so this is
+usually a stale browser page.
 
-This build ships a generic, configurable REST connector with:
+## 8. Sample profile images
 
-- Bearer token authentication;
-- **OAuth 2.0 client credentials**, which is the usual Oracle Fusion server-to-server flow;
-- JSON request templates;
-- configurable additional headers;
-- JSON response paths for records, external IDs and success checks;
-- field mapping into `ildm_integration_record`;
-- scheduled sync through the Moodle cron task.
+Four fictional sample headshots are included for upload-flow testing:
 
-### Configure an Oracle HCM connector
+| File | Intended demo user |
+| --- | --- |
+| `public/local/ildm/samples/sample-trainer.jpg` | `ildmtrainer` |
+| `public/local/ildm/samples/sample-learner1.jpg` | `ildmlearner1` |
+| `public/local/ildm/samples/sample-learner2.jpg` | `ildmlearner2` |
+| `public/local/ildm/samples/sample-learner3.jpg` | `ildmlearner3` |
+
+On **Face enrolment**, each image has a **Download sample ...** button. Download
+it to your device, then upload it through the form as you would a real photo.
+
+Important: these are locally generated illustrations, not photographs of real
+people. They are suitable for testing file validation, upload, storage, locking
+and the capture UI. The dlib face service may not detect them as faces, so use
+a real front-facing photograph when you want a successful face match.
+
+## 9. Per-quiz face and venue proctoring
+
+Only quizzes selected by an administrator in this ILDM project are gated.
+Nothing is implemented in or sent to `exam.local` or any external CBT portal.
+
+### 9.1 Create a quiz
+
+1. Log in as `admin`.
+2. Open the `ILDMDEMO` course.
+3. Turn editing on, choose **Add an activity or resource → Quiz**, and save it.
+4. Return to **ILDM → Quiz proctoring**. The quiz appears in the table.
+
+### 9.2 Configure the quiz
+
+On **Quiz proctoring**, for each quiz:
+
+- tick **Require face verification** to compare a webcam capture with the
+  user's saved profile image before the quiz opens;
+- tick **Require venue verification** to enforce the selected venue radius;
+- select the **Allowed venue** from the active venues configured under
+  **Venues**;
+- set **Verification lifetime in seconds** (minimum 60, default 900). This is
+  how long a successful gate remains valid for that quiz in the same session;
+- click **Save changes**.
+
+Unticking both checkboxes for a quiz removes its proctoring row. Leaving a
+checkbox on without a venue is rejected by the gate with a clear message.
+
+### 9.3 What a learner sees
+
+1. The learner opens a quiz through the course or pastes the direct quiz URL.
+2. ILDM checks the profile image and login face verification first.
+3. If the quiz is gated and there is no current verification token, ILDM
+   redirects to **Verify before quiz**.
+4. The learner clicks **Capture location and photo**:
+   - browser geolocation is read;
+   - reported GPS accuracy must be at or below **Maximum GPS accuracy** from
+     **Features** (default 100 m);
+   - the camera captures a square frame;
+   - both values are written to hidden form fields.
+5. The learner clicks **Verify and start quiz**.
+6. The server independently recalculates the Haversine distance from the venue
+   coordinates and checks it against the venue radius in metres. Hidden
+   coordinates are never trusted.
+7. The server sends the capture and stored reference image to the internal face
+   service when face verification is required.
+8. On success, a check-in row records user, course module, coordinates,
+   distance, face result and face distance; a verification token is issued and
+   the learner lands on the Moodle quiz page.
+9. On failure, the exact reason is shown and no token is issued.
+
+Admins can bypass the gates. This is deliberate so you can configure quizzes
+without being locked out.
+
+## 10. How geospatial capture works
+
+Browser geolocation works on `http://localhost` and over HTTPS. From another
+machine over plain HTTP it is blocked by the browser; the Caddy HTTPS profile is
+not enabled in this test stack, so test from this machine or enable HTTPS first.
+
+The flow is:
+
+1. **Venue setup** — an admin creates a named venue with latitude, longitude
+   and radius in **Venues**. The same venue can be used by check-ins and quizzes.
+2. **Accuracy gate** — the browser reports coordinates plus an accuracy radius
+   in metres. Values above the configured maximum are rejected before submit.
+3. **Capture** — the camera frame and location are placed in hidden fields.
+4. **Server validation** — Moodle recalculates distance with the Haversine
+   formula and decides `verified` or `failed`.
+5. **Audit** — `ildm_checkin` stores the result, including `cmid` for quiz
+   gate events, so reports and the dashboard can show what happened.
+
+For course pages, ILDM applies the identity gate: profile image plus login face
+check. Venue geofencing is applied per selected quiz, not continuously while
+browsing course content.
+
+## 11. Face service and tolerance
+
+The authoritative engine is the Docker `face` service. It is reachable from Moodle
+as `http://face:8000/verify` and is not published to the host. It uses
+`face_recognition`/dlib and requires exactly one detectable face in both the
+reference and capture images.
+
+On **Features → Geospatial-facial recognition**:
+
+- **Facial recognition endpoint URL** should normally stay
+  `http://face:8000/verify`;
+- **API token** is optional and is sent as a Bearer token if filled;
+- **Face match tolerance (0.2-1.0)** is sent with every request. Lower values
+  are stricter; `0.6` is the normal dlib default.
+
+After changing `docker/face-service/app.py`, rebuild the service:
+
+```bash
+sudo docker compose up -d --build face
+sudo docker compose logs -f face
+```
+
+Do not change the service port mapping; only Moodle needs access to it.
+
+## 12. Oracle HCM and PMS integrations
+
+Official Oracle Fusion HCM REST APIs cover workers and assignments, and PMS
+coverage varies by tenant. Check your tenant's **APIs & Schema / REST API**
+catalogue for exact resource names and privileges.
+
+This build ships a generic, configurable REST connector with Bearer token or
+OAuth 2.0 client credentials, JSON templates, configurable headers, response
+paths, field mapping and cron sync.
 
 1. Open **ILDM → External integrations**.
-2. Set **Name**, for example `Oracle HCM Workers`.
-3. Set **Type** to `Human Capital Management`.
-4. Set **Endpoint URL** to your tenant resource, for example
-   `https://<your-tenant>/hcmRestApi/resources/latest/workers`.
-5. Set **Authentication method** to `OAuth 2.0 client credentials`.
-6. Enter the tenant **OAuth token URL**, **client ID** and **client secret**.
-   Leave scope blank unless your tenant requires one.
-7. Set **HTTP method** to `GET`.
-8. Set **Additional headers JSON** to `[]`, `["Accept: application/json"]`, or an
-   object such as `{"Accept":"application/json"}`. Both formats are accepted.
-9. Set **Records path** to the path in the JSON response that contains the
-   array of records, for example `items`.
-10. Set **External ID path** to the field that uniquely identifies each record,
-    for example `workerId`.
-11. Set **Field map JSON** to map source fields into the stored record, for
-    example `{"username":"personNumber","email":"workEmail"}`.
-12. Tick **Enabled**, then save.
-13. Click **Run** to test immediately, or wait for cron.
-14. Check the table for `lastsync` and any `lasterror`.
+2. Set a name and type, for example `Oracle HCM Workers` /
+   `Human Capital Management`.
+3. Set **Endpoint URL** to your tenant resource.
+4. Set **Authentication method** to `OAuth 2.0 client credentials`.
+5. Enter tenant **OAuth token URL**, **client ID** and **client secret**. Leave
+   scope blank unless required.
+6. Set **HTTP method**, usually `GET`.
+7. Set **Additional headers JSON**, for example `["Accept: application/json"]`.
+8. Set **Records path** (for example `items`), **External ID path** (for example
+   `workerId`) and **Field map JSON**, for example
+   `{"username":"personNumber","email":"workEmail"}`.
+9. Tick **Enabled**, save, then click **Run** or wait for cron.
+10. Check `lastsync` and `lasterror`.
 
-### Configure a PMS connector
+Use the same steps for PMS. The seeded HCM/PMS rows are disabled and use
+`.invalid` example URLs. They contain no credentials and are safe to inspect,
+but **Run** will fail until you enter real tenant details.
 
-Use the same steps with a PMS performance resource URL and Type
-`Performance Management System`. The endpoint, records path and field map must
-match your tenant's actual payload.
-
-Important: the demo HCM/PMS rows are deliberately disabled and use
-`.invalid` example URLs. They contain no credentials and are safe to inspect.
-They cannot perform a live sync until you replace them with your tenant details.
-
-## 9. Data and reports
+## 13. Data and reports
 
 - **Reports** run against ILDM tables using saved JSON filters.
 - **CSV export** downloads the current report result.
-- **Migration** imports a CSV using a saved mapping. The demo mapping targets
+- **Migration** imports a CSV using a saved mapping; the demo targets
   `ildm_nomination`.
-- The dashboard recalculates live from the database; there is no stale cache.
+- The dashboard recalculates live from the database.
 
-## 10. Responsive design checks
+## 14. Responsive design checks
 
-Test the following widths: `1920px`, `1366px`, `1024px`, `768px`, `390px`.
+Test at `1920px`, `1366px`, `1024px`, `768px` and `390px`.
 
 Expected behaviour:
 
-- one ILDM sidebar only;
-- the rail is fixed at the far left on large screens, open by default;
+- one ILDM sidebar only, fixed at the far left on large screens;
 - below 992px it becomes a horizontal navigation bar;
-- labels sit above inputs, and textareas/file pickers/buttons use full width;
-- cards and tiles reflow into a single column on phones;
-- tables scroll horizontally only when they cannot fit;
-- no content is pushed to the far right and nothing is squeezed into a narrow
-  centre column.
+- labels sit above inputs; textareas, file pickers, selects and buttons use
+  consistent full-width styling;
+- cards, badges, tables and proctoring rows reflow or scroll without squeezing
+  content into a narrow centre column;
+- no horizontal page overflow on phones.
 
-After any CSS or theme change:
+After any CSS, theme or plugin UI change:
 
 ```bash
 sudo docker compose exec -T web php admin/cli/purge_caches.php
@@ -222,20 +338,30 @@ sudo docker compose exec -T web php admin/cli/purge_caches.php
 
 Then press `Ctrl+F5`.
 
-## 11. Troubleshooting
+## 15. Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |
-| Old layout after a change | Purge caches and hard-refresh. |
+| Old layout after a change | Purge Moodle caches and hard-refresh. |
 | `docker-compose: command not found` | Use `sudo docker compose`. |
-| Geolocation blocked | Use `http://localhost` or HTTPS. |
+| New proctoring page missing | Run the upgrade step, purge caches, and check the admin has `local/ildm:manage`. |
+| No quizzes listed | Create a Moodle quiz in a course first; the seeder does not create one. |
+| Learner stuck on face enrolment | Upload a real JPG/PNG at least 96x96 px. The image is required before continuing. |
+| Learner cannot replace profile image | Expected after first upload. Unlock globally or for that user on **Quiz proctoring**. |
+| Login face check always fails | Use a real front-facing photo, check face logs, and confirm the stored image contains one face. Synthetic samples may not be detected. |
+| Face check fails after code change | Rebuild with `sudo docker compose up -d --build face`; tolerance is now sent per request. |
+| Quiz opens without gate | The quiz is not selected on **Quiz proctoring**, or the learner holds `local/ildm:manage`. |
+| Verification expired | The token lifetime elapsed; complete the quiz gate again. |
+| Geolocation blocked | Use `http://localhost` or HTTPS. Other machines need HTTPS for browser location. |
 | Camera blocked | Allow camera permission for `localhost:8081`. |
+| Poor accuracy message | Move near a window/outdoors or raise `maxlocationaccuracy` in **Features**. |
+| Outside venue message | The learner's calculated distance exceeds the venue radius; edit the venue or move to the venue. |
 | `not valid image data` | Use a real JPG/PNG at least 96x96 px. |
-| Integration OAuth fails | Check token URL, client ID/secret, tenant role grants and the endpoint URL. |
+| Integration OAuth fails | Check token URL, client ID/secret, grants and endpoint URL. |
 | Seeder stops | Rerun with `--force`; the full error is printed. |
-| Existing Moodle/CBT unavailable | You changed something outside this Docker project; ILDM publishes only port `8081`. |
+| Existing Moodle/CBT unavailable | You changed something outside this Docker project. ILDM publishes only port `8081`. |
 
-## 12. Scope reality
+## 16. Scope reality
 
 Implemented and testable in this build:
 
@@ -243,7 +369,10 @@ Implemented and testable in this build:
 - nominations and approvals;
 - sessions and Moodle calendar events;
 - venues, geofenced check-in and distance calculation;
-- face reference image upload;
+- required profile-image enrolment with first-upload lock;
+- login identity face check;
+- admin-selected per-quiz face and venue gates;
+- sample profile image downloads;
 - budget/cost tracking;
 - dashboard and saved reports with CSV;
 - content inventory and CSV migration;
@@ -253,7 +382,10 @@ Implemented and testable in this build:
 
 Partial:
 
-- face matching depends on the internal skeleton face service;
+- continuous course-content geofencing is not implemented; venue checks apply
+  to selected quizzes;
+- synthetic sample images test the upload flow but are unreliable for real face
+  matching;
 - Oracle HCM/PMS sync needs your tenant URL, credentials and field map;
 - content is a link inventory, not a full learning content library;
 - rollout is an admin register, not a full workflow engine.
@@ -262,4 +394,5 @@ Not implemented:
 
 - certificate issuance (`mod_customcert` is not installed);
 - local on-device face detection;
-- a certified, pre-mapped Oracle HCM/PMS data warehouse integration.
+- a certified, pre-mapped Oracle HCM/PMS data warehouse integration;
+- any changes outside this isolated ILDM Docker project.

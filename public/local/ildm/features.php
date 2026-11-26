@@ -10,11 +10,11 @@ $form = new \local_ildm\form\features_form();
 if ($form->is_cancelled()) {
     redirect(new moodle_url('/local/ildm/index.php'));
 } else if ($data = $form->get_data()) {
-    foreach (['nominations', 'costs', 'checkin', 'dashboard', 'certificates', 'hcm', 'faceapi'] as $feature) {
+    foreach (['nominations', 'costs', 'checkin', 'dashboard', 'certificates', 'hcm', 'faceapi', 'faceprofile'] as $feature) {
         $name = 'feature_' . $feature;
         set_config($name, empty($data->{$name}) ? 0 : 1, 'local_ildm');
     }
-    foreach (['currency', 'venue_lat', 'venue_lng', 'venue_radius', 'maxlocationaccuracy', 'face_api_url', 'face_api_token'] as $key) {
+    foreach (['currency', 'venue_lat', 'venue_lng', 'venue_radius', 'maxlocationaccuracy', 'face_api_url', 'face_api_token', 'face_tolerance'] as $key) {
         set_config($key, trim((string)($data->{$key} ?? '')), 'local_ildm');
     }
     theme_reset_all_caches();

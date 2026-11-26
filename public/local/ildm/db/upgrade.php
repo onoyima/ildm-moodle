@@ -181,5 +181,43 @@ function xmldb_local_ildm_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112701, 'local', 'ildm');
     }
 
+    if ($oldversion < 2026112702) {
+        xmldb_local_ildm_add_dynamic_table($dbman, 'ildm_quiz_proctor', [
+            ['cmid', 'int', 10, true, 0],
+            ['courseid', 'int', 10, true, 0],
+            ['faceenabled', 'int', 1, true, 1],
+            ['geofenceenabled', 'int', 1, true, 1],
+            ['venueid', 'int', 10, true, 0],
+            ['createdby', 'int', 10, true, 0],
+            ['timecreated', 'int', 10, true, 0],
+            ['timemodified', 'int', 10, true, 0],
+            ['usermodified', 'int', 10, true, 0],
+        ], [
+            ['cmid', 'cmid'],
+            ['courseid', 'courseid'],
+        ]);
+
+        xmldb_local_ildm_add_dynamic_table($dbman, 'ildm_face_lock', [
+            ['userid', 'int', 10, true, 0],
+            ['locked', 'int', 1, true, 1],
+            ['unlockedby', 'int', 10, true, 0],
+            ['timemodified', 'int', 10, true, 0],
+        ], [
+            ['userid', 'userid'],
+        ]);
+
+        $table = new xmldb_table('ildm_checkin');
+        $field = new xmldb_field('cmid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, 0, 'courseid');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $index = new xmldb_index('cmid', XMLDB_INDEX_NOTUNIQUE, ['cmid']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        upgrade_plugin_savepoint(true, 2026112702, 'local', 'ildm');
+    }
+
     return true;
 }
