@@ -27,6 +27,9 @@ COPY --from=source /src/ /var/www/html/
 COPY public/local/ildm /var/www/html/public/local/ildm
 COPY public/theme/ildm /var/www/html/public/theme/ildm
 COPY public/mod/customcert /var/www/html/public/mod/customcert
+COPY public/mod/attendance /var/www/html/public/mod/attendance
+COPY public/mod/checkin /var/www/html/public/mod/checkin
+COPY public/blocks/configurable_reports /var/www/html/public/blocks/configurable_reports
 COPY docker/config.php /var/www/html/config.php
 RUN chown -R www-data:www-data /var/www/html \
     && mkdir -p /var/www/moodledata \

@@ -49,10 +49,12 @@ sudo docker compose exec -T web php public/local/ildm/cli/seed_demo.php --force
 sudo docker compose exec -T web php admin/cli/purge_caches.php
 ```
 
-The `mod_customcert` v5.3.5 plugin is installed at `public/mod/customcert`; the
-downloaded archive is kept at `plugins/mod_customcert_2026100505.zip`. The web
-and cron containers mount it read-only, so it does not need a separate host
-install.
+Four contributed plugins are installed at `public/mod/customcert`,
+`public/mod/attendance`, `public/mod/checkin` and
+`public/blocks/configurable_reports`. Their original archives are kept in
+`plugins/`. The web and cron containers mount all four read-only, so they do not
+need a separate host install. The `mod_checkin` archive extracted to a
+GitHub-style folder and was renamed to `public/mod/checkin`.
 
 Then hard-refresh the browser with `Ctrl+F5`.
 
@@ -119,9 +121,18 @@ Always start a test pass there.
 | External integrations | Configure REST/OAuth2 connectors. Demo rows are disabled. |
 | Rollout | Add training items and support tickets. |
 
-`mod_customcert` is installed. To use it, enable **Certificates** on the
-Features page, then add a **Custom certificate** activity in a course. ILDM does
-not yet auto-issue certificates from nominations or course completion.
+The installed contributed plugins now show **Installed** on **ILDM → Plugins**:
+
+- enable **Certificates** on the Features page, then add a **Custom
+  certificate** activity in a course;
+- add an **Attendance** activity for Moodle-native session attendance;
+- add a **Checkin** activity for the plugin's own geolocation flow;
+- add the **Configurable reports** block to a course or dashboard for custom
+  SQL-based reports.
+
+ILDM does not auto-issue certificates from nominations or course completion.
+`mod_attendance` and `mod_checkin` are alternatives to the bundled ILDM check-in,
+not part of the ILDM proctoring gate.
 
 ## 6. First login for a learner: required profile image + face check
 
@@ -387,7 +398,8 @@ Implemented and testable in this build:
 - content inventory and CSV migration;
 - configurable REST integrations with Bearer/OAuth2;
 - training and support registers;
-- installed `mod_customcert` v5.3.5 plugin;
+- installed `mod_customcert`, `mod_attendance`, `mod_checkin` and
+  `block_configurable_reports` plugins;
 - scope test map.
 
 Partial:

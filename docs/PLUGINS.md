@@ -15,11 +15,17 @@ The **ILDM > Plugin checklist** page detects installed plugins and maps them to 
 | Component | Install path | Deliverable | Source |
 | --- | --- | --- | --- |
 | `mod_customcert` (installed, v5.3.5) | `public/mod/customcert` | Dynamic training certificates | https://marketplace.moodle.com/plugins/mod_customcert |
-| `mod_attendance` | `public/mod/attendance` | Session attendance tracking | https://marketplace.moodle.com/plugins/mod_attendance |
-| `mod_checkin` | `public/mod/checkin` | Geolocation-based check-in alternative | https://marketplace.moodle.com/plugins/4193 |
-| `block_configurable_reports` | `public/blocks/configurable_reports` | Custom reports and analytics | https://marketplace.moodle.com/plugins/block_configurable_reports/versions |
+| `mod_attendance` (installed, 2026111201) | `public/mod/attendance` | Session attendance tracking | https://marketplace.moodle.com/plugins/mod_attendance |
+| `mod_checkin` (installed, v1.1.7) | `public/mod/checkin` | Geolocation-based check-in alternative | https://marketplace.moodle.com/plugins/4193 |
+| `block_configurable_reports` (installed, 5.3.3) | `public/blocks/configurable_reports` | Custom reports and analytics | https://marketplace.moodle.com/plugins/block_configurable_reports/versions |
 
-`mod_customcert` supports Moodle 2.9 through 5.3. Version 5.3.5 is installed from `plugins/mod_customcert_2026100505.zip`; the original archive is kept for reference. `mod_attendance` and `mod_checkin` overlap with the bundled geofenced check-in. Install either only if the bundled implementation does not meet the deployment requirement.
+All four contributed plugins are installed from the archives kept in `plugins/`:
+`mod_customcert_2026100505.zip`, `mod_attendance_2026111201.zip`,
+`mod_checkin_2026101500.zip` and `block_configurable_reports_2027050405.zip`.
+The `mod_checkin` archive extracted to a GitHub-style folder, which was renamed
+to `public/mod/checkin`. `mod_attendance` and `mod_checkin` overlap with the
+bundled geofenced check-in; use the bundled ILDM flow unless a Moodle-native
+attendance activity is specifically required.
 
 ## Core plugins used
 

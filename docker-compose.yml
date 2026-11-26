@@ -54,10 +54,13 @@ services:
       - "8081:80"
     volumes:
       - moodledata:/var/www/moodledata
-      # Live-mount the custom plugin/theme so UI changes do not need a full image rebuild.
+      # Live-mount custom/contributed plugins and theme so changes do not need a rebuild.
       - ./public/local/ildm:/var/www/html/public/local/ildm:ro
       - ./public/theme/ildm:/var/www/html/public/theme/ildm:ro
       - ./public/mod/customcert:/var/www/html/public/mod/customcert:ro
+      - ./public/mod/attendance:/var/www/html/public/mod/attendance:ro
+      - ./public/mod/checkin:/var/www/html/public/mod/checkin:ro
+      - ./public/blocks/configurable_reports:/var/www/html/public/blocks/configurable_reports:ro
 
   cron:
     build: .
@@ -72,6 +75,9 @@ services:
       - ./public/local/ildm:/var/www/html/public/local/ildm:ro
       - ./public/theme/ildm:/var/www/html/public/theme/ildm:ro
       - ./public/mod/customcert:/var/www/html/public/mod/customcert:ro
+      - ./public/mod/attendance:/var/www/html/public/mod/attendance:ro
+      - ./public/mod/checkin:/var/www/html/public/mod/checkin:ro
+      - ./public/blocks/configurable_reports:/var/www/html/public/blocks/configurable_reports:ro
     entrypoint: ["/bin/sh", "-c"]
     command: ["while true; do php /var/www/html/admin/cli/cron.php; sleep 60; done"]
 
