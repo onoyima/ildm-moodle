@@ -1,0 +1,165 @@
+<?php
+defined('MOODLE_INTERNAL') || die();
+
+function xmldb_local_ildm_add_dynamic_table($dbman, string $name, array $fields, array $indexes): void {
+    $table = new xmldb_table($name);
+    $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+    foreach ($fields as $field) {
+        $type = $field[1] === 'text' ? XMLDB_TYPE_TEXT : ($field[1] === 'char' ? XMLDB_TYPE_CHAR : XMLDB_TYPE_INTEGER);
+        $precision = $field[1] === 'text' ? null : (string)$field[2];
+        $notnull = $field[3] ? XMLDB_NOTNULL : null;
+        $default = $field[1] === 'text' ? null : $field[4];
+        $table->add_field($field[0], $type, $precision, null, $notnull, null, $default);
+    }
+    $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+    foreach ($indexes as $index) {
+        $table->add_index($index[0], XMLDB_INDEX_NOTUNIQUE, [$index[1]]);
+    }
+    if (!$dbman->table_exists($table)) {
+        $dbman->create_table($table);
+    }
+}
+
+function xmldb_local_ildm_upgrade($oldversion) {
+    global $DB;
+    $dbman = $DB->get_manager();
+
+    if ($oldversion < 2026112600) {
+        xmldb_local_ildm_add_dynamic_table($dbman, 'ildm_session', [
+            ['name', 'char', 133, true, ''],
+            ['courseid', 'int', 10, true, 0],
+            ['venueid', 'int', 10, true, 0],
+            ['trainerid', 'int', 10, true, 0],
+            ['starttime', 'int', 10, true, 0],
+            ['endtime', 'int', 10, true, 0],
+            ['capacity', 'int', 10, true, 0],
+            ['status', 'char', 20, true, 'scheduled'],
+            ['eventid', 'int', 10, true, 0],
+            ['createdby', 'int', 10, true, 0],
+            ['timecreated', 'int', 10, true, 0],
+            ['timemodified', 'int', 10, true, 0],
+        ], [
+            ['courseid', 'courseid'],
+            ['starttime', 'starttime'],
+            ['venueid', 'venueid'],
+        ]);
+
+        xmldb_local_ildm_add_dynamic_table($dbman, 'ildm_report', [
+            ['name', 'char', 133, true, ''],
+            ['targettable', 'char', 50, true, ''],
+            ['filters', 'text', null, false, null],
+            ['fields', 'text', null, false, null],
+            ['ispublic', 'int', 1, true, 0],
+            ['createdby', 'int', 10, true, 0],
+            ['timecreated', 'int', 10, true, 0],
+            ['timemodified', 'int', 10, true, 0],
+        ], [
+            ['createdby', 'createdby'],
+        ]);
+
+        xmldb_local_ildm_add_dynamic_table($dbman, 'ildm_migration', [
+            ['name', 'char', 133, true, ''],
+            ['targettable', 'char', 50, true, ''],
+            ['headers', 'text', null, false, null],
+            ['mapping', 'text', null, false, null],
+            ['status', 'char', 20, true, 'draft'],
+            ['processed', 'int', 10, true, 0],
+            ['errors', 'text', null, false, null],
+            ['createdby', 'int', 10, true, 0],
+            ['timecreated', 'int', 10, true, 0],
+            ['timemodified', 'int', 10, true, 0],
+        ], [
+            ['status', 'status'],
+        ]);
+
+        xmldb_local_ildm_add_dynamic_table($dbman, 'ildm_integration', [
+            ['name', 'char', 133, true, ''],
+            ['type', 'char', 50, true, ''],
+            ['endpoint', 'char', 255, true, ''],
+            ['token', 'char', 255, false, ''],
+            ['method', 'char', 10, true, 'GET'],
+            ['headers', 'text', null, false, null],
+            ['payloadtemplate', 'text', null, false, null],
+            ['recordspath', 'char', 255, false, ''],
+            ['externalpath', 'char', 255, false, ''],
+            ['successpath', 'char', 255, false, ''],
+            ['fieldmap', 'text', null, false, null],
+            ['enabled', 'int', 1, true, 1],
+            ['interval', 'int', 10, true, 3600],
+            ['lasterror', 'text', null, false, null],
+            ['lastsync', 'int', 10, true, 0],
+            ['nextrun', 'int', 10, true, 0],
+            ['createdby', 'int', 10, true, 0],
+            ['timecreated', 'int', 10, true, 0],
+            ['timemodified', 'int', 10, true, 0],
+        ], [
+            ['enabled', 'enabled'],
+            ['nextrun', 'nextrun'],
+        ]);
+
+        xmldb_local_ildm_add_dynamic_table($dbman, 'ildm_integration_record', [
+            ['integrationid', 'int', 10, true, 0],
+            ['externalid', 'char', 255, true, ''],
+            ['payload', 'text', null, false, null],
+            ['status', 'char', 20, true, 'pending'],
+            ['error', 'text', null, false, null],
+            ['timecreated', 'int', 10, true, 0],
+        ], [
+            ['integrationid', 'integrationid'],
+            ['externalid', 'externalid'],
+        ]);
+
+        xmldb_local_ildm_add_dynamic_table($dbman, 'ildm_content', [
+            ['title', 'char', 133, true, ''],
+            ['courseid', 'int', 10, true, 0],
+            ['category', 'char', 100, false, ''],
+            ['type', 'char', 50, false, ''],
+            ['url', 'char', 255, false, ''],
+            ['tags', 'char', 255, false, ''],
+            ['createdby', 'int', 10, true, 0],
+            ['timecreated', 'int', 10, true, 0],
+            ['timemodified', 'int', 10, true, 0],
+        ], [
+            ['courseid', 'courseid'],
+            ['category', 'category'],
+        ]);
+
+        xmldb_local_ildm_add_dynamic_table($dbman, 'ildm_training', [
+            ['title', 'char', 133, true, ''],
+            ['audience', 'char', 100, false, ''],
+            ['url', 'char', 255, false, ''],
+            ['notes', 'text', null, false, null],
+            ['status', 'char', 20, true, 'planned'],
+            ['sortorder', 'int', 10, true, 0],
+            ['timecreated', 'int', 10, true, 0],
+            ['timemodified', 'int', 10, true, 0],
+        ], [
+            ['status', 'status'],
+        ]);
+
+        xmldb_local_ildm_add_dynamic_table($dbman, 'ildm_support', [
+            ['subject', 'char', 133, true, ''],
+            ['status', 'char', 20, true, 'open'],
+            ['owner', 'int', 10, true, 0],
+            ['notes', 'text', null, false, null],
+            ['createdby', 'int', 10, true, 0],
+            ['timecreated', 'int', 10, true, 0],
+            ['timemodified', 'int', 10, true, 0],
+        ], [
+            ['status', 'status'],
+        ]);
+
+        upgrade_plugin_savepoint(true, 2026112600, 'local', 'ildm');
+    }
+
+    if ($oldversion < 2026112700) {
+        $table = new xmldb_table('ildm_checkin');
+        $field = new xmldb_field('facedistance', XMLDB_TYPE_NUMBER, '10,6', null, XMLDB_NOTNULL, null, 0, 'facestatus');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026112700, 'local', 'ildm');
+    }
+
+    return true;
+}

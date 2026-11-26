@@ -30,12 +30,9 @@ if ($form->is_cancelled()) {
         $distance = helper::distance_km($latitude, $longitude, (float)$venue->latitude, (float)$venue->longitude);
         $inside = ($distance * 1000) <= (int)$venue->radius;
 
-        $binary = null;
-        if (preg_match('#^data:image/(jpeg|png);base64,(.+)$#', (string)$data->selfiedata, $matches)) {
-            $binary = base64_decode($matches[2], true);
-        }
-        if ($binary === false || $binary === null || $binary === '') {
-            $errors[] = get_string('selfierequired', 'local_ildm');
+        $binary = helper::decode_image($data->selfiedata);
+        if ($binary === '') {
+            $errors[] = get_string('invalidimage', 'local_ildm');
         } else {
             $now = time();
             $id = $GLOBALS['DB']->insert_record('ildm_checkin', (object)[
@@ -65,13 +62,17 @@ if ($form->is_cancelled()) {
             ], $binary);
 
             $facestatus = 'pending';
+            $facedistance = 0.0;
             if (helper::enabled('faceapi')) {
-                $facestatus = helper::verify_face($data->selfiedata, (int)$GLOBALS['USER']->id);
+                $result = helper::verify_face($data->selfiedata, (int)$GLOBALS['USER']->id);
+                $facestatus = $result['status'];
+                $facedistance = $result['distance'];
             }
             $GLOBALS['DB']->update_record('ildm_checkin', (object)[
                 'id' => $id,
                 'selfiefilename' => $filename,
                 'facestatus' => $facestatus,
+                'facedistance' => $facedistance,
             ]);
             \local_ildm\event\checkin_recorded::create_from_id($id, $inside ? 'verified' : 'failed')->trigger();
             redirect($url, get_string($inside ? 'geofencepassed' : 'geofencefailed', 'local_ildm',

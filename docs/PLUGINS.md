@@ -1,6 +1,6 @@
 # ILDM plugin catalogue
 
-The **ILDM > Plugin checklist** page detects installed plugins and maps them to deliverables. Status is read from the active Moodle codebase; enabling or disabling a feature is separate from installation.
+The **ILDM > Plugin checklist** page detects installed plugins and maps them to deliverables. Status is read from the active Moodle codebase; enabling or disabling a feature is separate from installation. Administrators can add, edit, delete or reset catalogue entries on the same page; the editable catalogue is stored in `local_ildm/plugincatalogue`.
 
 ## Bundled custom plugins
 
@@ -8,6 +8,7 @@ The **ILDM > Plugin checklist** page detects installed plugins and maps them to 
 | --- | --- | --- |
 | `local_ildm` | `public/local/ildm` | Control centre, nomination workflow, budgets, venues, geofenced check-ins, dashboard, privacy API, hooks and events. |
 | `theme_ildm` | `public/theme/ildm` | Boost child theme that injects ILDM colours and layout styling from the CMS branding page. |
+| `face` | `docker/face-service` | Stateless Python service that validates real JPG/PNG images, detects faces and compares selfies with enrolled reference images. |
 
 ## Contributed plugins
 
@@ -43,5 +44,5 @@ After upgrade, revisit **ILDM > Plugin checklist**. Installed components show **
 ## Integration notes
 
 - Oracle HCM integration is a feature toggle in `local_ildm`; it does not install Oracle software. Configure the identity/HCM connection through the organisation's integration layer.
-- Facial recognition is optional. Configure `face_api_url` and `face_api_token` in **Features and plugins**, then enable the toggle. The endpoint must accept JSON with `userid` and `image`, and return `verified` or `match`.
+- Facial recognition uses the bundled `face` service by default at `http://face:8000/verify`. The endpoint accepts JSON with `userid`, `image` and `reference`, validates real images, detects one face per image, and returns `verified`, `distance` and `tolerance`. Users enrol their reference image from **ILDM > Facial recognition enrolment**.
 - Certificates are enabled through the `certificates` toggle but require `mod_customcert` to issue them.

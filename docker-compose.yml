@@ -31,11 +31,18 @@ services:
       timeout: 5s
       retries: 10
 
+  face:
+    build: ./docker/face-service
+    environment:
+      FACE_TOLERANCE: ${FACE_TOLERANCE:-0.6}
+
   web:
     build: .
     depends_on:
       db:
         condition: service_healthy
+      face:
+        condition: service_started
     environment:
       <<: *moodle-env
     ports:

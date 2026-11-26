@@ -53,9 +53,25 @@ Open **ILDM > Attendance venues** to add named venues with:
 
 The check-in page uses browser geolocation and camera capture. It stores a selfie in the user's private file area `local_ildm/selfie` and calculates distance with the Haversine formula. If the external face API is enabled, the image is POSTed as JSON and a `verified`, `failed` or `pending` result is stored.
 
+## Dynamic admin workspace
+
+Administrators configure the remaining deliverables from the control centre:
+
+| Page | What it controls |
+| --- | --- |
+| Training sessions | Session name, course, venue, trainer, date, capacity, status and Moodle calendar event. |
+| Saved reports | Report name, approved data source, filter, selected fields and CSV export. |
+| Data migration | CSV upload, column-to-field mapping, import execution and error log. |
+| External integrations | HCM, PMS, content and other HTTP endpoints with headers, templates, paths, token, interval and run-now action. |
+| Content repository | Title, course, category, type, URL and tags. |
+| Training and support | User/admin training items and the support register with owner and status. |
+| Plugin catalogue | Add, edit, delete and reset the plugin checklist used on the plugin page. |
+
+The scheduled task `local_ildm\task\sync_integrations` checks enabled integrations every minute and runs each one when its `nextrun` time is due.
+
 ## Reports
 
-The dashboard reads live counts and totals from the ILDM tables. It does not require a separate report builder, but `block_configurable_reports` can be added for custom ad-hoc reports.
+The dashboard reads live counts and totals from the ILDM tables. Saved reports are defined in **ILDM > Saved reports** using the whitelisted fields in `local_ildm\dynamic::FIELDS`. `block_configurable_reports` can still be added for custom ad-hoc reports.
 
 ## Troubleshooting
 

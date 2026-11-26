@@ -65,3 +65,5 @@ tsconfig.aliases.json
 # Ignore the types for AMD code.
 /.types
 /.env
+__pycache__/
+*.pyc

@@ -69,6 +69,7 @@ If the university already terminates SSL at its own reverse proxy, do not start 
 docker compose ps
 docker compose logs -f web
 docker compose logs -f cron
+docker compose logs -f face
 docker compose exec -T web php admin/cli/upgrade.php --non-interactive
 docker compose exec -T web php admin/cli/purge_caches.php
 docker compose down
@@ -85,9 +86,10 @@ After installation:
 2. Go to **Site administration > ILDM > Control centre**.
 3. Open **Features and plugins** and enable the required features.
 4. Open **Branding** and save the site name, colours, logo, compact logo and favicon.
-5. Go to **Appearance > Themes > Theme selector** and choose **ILDM**.
-6. Go to **Site administration > Users > Define roles** and assign `local/ildm:view`, `local/ildm:submit`, `local/ildm:approve` and `local/ildm:manage`.
-7. Purge all caches from **Site administration > Development > Purge all caches**.
+5. Open the admin workspace pages for **Training sessions**, **Saved reports**, **Data migration**, **External integrations**, **Content repository** and **Training and support** to configure the deployment without editing PHP.
+6. Go to **Appearance > Themes > Theme selector** and choose **ILDM**.
+7. Go to **Site administration > Users > Define roles** and assign `local/ildm:view`, `local/ildm:submit`, `local/ildm:approve` and `local/ildm:manage`.
+8. Purge all caches from **Site administration > Development > Purge all caches**.
 
 ## Geospatial and facial check-in
 
@@ -96,15 +98,19 @@ After installation:
 3. Add the default latitude, longitude and allowed radius.
 4. Set the maximum accepted GPS accuracy in metres.
 5. Add each venue under **ILDM > Attendance venues** with its own coordinates and radius.
-6. For facial recognition, enter the external facial recognition endpoint URL and token on the same page.
+6. Enable **Use external facial recognition service**.
+7. Keep `http://face:8000/verify` as the endpoint when using the bundled face service.
+8. Set `FACE_TOLERANCE` in `.env` to adjust matching strictness. Lower is stricter.
 
-Check-in captures browser location and a selfie, verifies the distance from the selected venue, and records the result. Facial verification is delegated to the configured endpoint; the endpoint must accept JSON with `userid` and `image` and return `verified` or `match`.
+Each user must open **ILDM > Facial recognition enrolment** and upload one clear front-facing photo. The upload is validated as a real JPG/PNG image by MIME type, decoding, dimensions and face detection; extension alone is not accepted. The reference image is stored in the user's Moodle file area.
+
+Check-in captures browser location and a selfie. The selfie is validated as a real image, the venue distance is calculated, and the selfie is compared with the stored reference image by the bundled face service. The service detects exactly one face in each image, generates face encodings, compares them, and returns `verified`, `distance` and `tolerance`. Attendance records store both geofence status and face verification status.
 
 ## Checklist
 
 - `local_ildm` appears under **Site administration > ILDM**.
 - Theme **ILDM** is selected.
-- Four tables exist: `ildm_nomination`, `ildm_budget`, `ildm_venue`, `ildm_checkin`.
+- ILDM tables exist for nominations, budgets, venues, check-ins, sessions, reports, migrations, integrations, content, training and support.
 - The ILDM link appears in the primary navigation for users with `local/ildm:view`.
 - Branding changes apply after cache purge.
 - HTTPS URL opens from both the university network and outside, if DNS/firewall allow it.

@@ -91,10 +91,61 @@ class helper {
         return $course ? $course->fullname : '-';
     }
 
-    public static function verify_face(string $image, int $userid): string {
-        $url = trim((string)self::config('face_api_url', ''));
+    public static function decode_image($data): string {
+        $data = (string)$data;
+        if (preg_match('#^data:image/(jpeg|png);base64,(.+)$#', $data, $matches)) {
+            $data = $matches[2];
+        }
+        $binary = base64_decode($data, true);
+        if ($binary === false || strlen($binary) < 1024 || strlen($binary) > 10 * 1024 * 1024) {
+            return '';
+        }
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        if (!in_array($finfo->buffer($binary), ['image/jpeg', 'image/png'], true)) {
+            return '';
+        }
+        $info = @getimagesizefromstring($binary);
+        if (!$info || empty($info[0]) || empty($info[1]) || $info[0] < 120 || $info[1] < 120) {
+            return '';
+        }
+        $source = @imagecreatefromstring($binary);
+        if (!$source) {
+            return '';
+        }
+        imagedestroy($source);
+        return $binary;
+    }
+
+    public static function normalise_jpeg(string $binary): string {
+        $source = @imagecreatefromstring($binary);
+        if (!$source) {
+            return '';
+        }
+        ob_start();
+        imagejpeg($source, null, 90);
+        $output = (string)ob_get_clean();
+        imagedestroy($source);
+        return $output;
+    }
+
+    public static function reference_image(int $userid): string {
+        $fs = get_file_storage();
+        $context = \context_user::instance($userid);
+        $file = $fs->get_file($context->id, 'local_ildm', 'facereference', 0, '/', 'face_' . $userid . '.jpg');
+        if (!$file) {
+            return '';
+        }
+        return 'data:image/jpeg;base64,' . base64_encode($file->get_content());
+    }
+
+    public static function verify_face(string $image, int $userid): array {
+        $reference = self::reference_image($userid);
+        if ($reference === '') {
+            return ['status' => 'pending', 'distance' => 0.0];
+        }
+        $url = trim((string)self::config('face_api_url', 'http://face:8000/verify'));
         if (!filter_var($url, FILTER_VALIDATE_URL)) {
-            return 'pending';
+            return ['status' => 'pending', 'distance' => 0.0];
         }
         $token = trim((string)self::config('face_api_token', ''));
         $curl = new \curl();
@@ -105,15 +156,19 @@ class helper {
         $response = $curl->post($url, json_encode([
             'userid' => $userid,
             'image' => $image,
-        ]), ['timeout' => 10]);
+            'reference' => $reference,
+        ]), ['timeout' => 30]);
         if ($response === false || $curl->get_errno()) {
-            return 'pending';
+            return ['status' => 'pending', 'distance' => 0.0];
         }
         $decoded = json_decode($response, true);
         if (!is_array($decoded)) {
-            return 'pending';
+            return ['status' => 'pending', 'distance' => 0.0];
         }
         $verified = $decoded['verified'] ?? ($decoded['match'] ?? false);
-        return $verified ? 'verified' : 'failed';
+        return [
+            'status' => $verified ? 'verified' : 'failed',
+            'distance' => isset($decoded['distance']) ? (float)$decoded['distance'] : 0.0,
+        ];
     }
 }

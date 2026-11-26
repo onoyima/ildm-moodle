@@ -46,7 +46,7 @@ class features_form extends \moodleform {
         $mform->setDefault('feature_faceapi', \local_ildm\helper::enabled('faceapi'));
         $mform->addElement('text', 'face_api_url', get_string('faceapiurl', 'local_ildm'), ['size' => 60]);
         $mform->setType('face_api_url', PARAM_URL);
-        $mform->setDefault('face_api_url', \local_ildm\helper::config('face_api_url', ''));
+        $mform->setDefault('face_api_url', \local_ildm\helper::config('face_api_url', 'http://face:8000/verify'));
         $mform->addElement('passwordunmask', 'face_api_token', get_string('faceapitoken', 'local_ildm'), ['size' => 40]);
         $mform->setType('face_api_token', PARAM_RAW);
         $mform->setDefault('face_api_token', \local_ildm\helper::config('face_api_token', ''));

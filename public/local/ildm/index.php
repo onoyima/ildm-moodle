@@ -15,6 +15,12 @@ if ($canmanage) {
     $cards[] = ['branding.php', get_string('branding', 'local_ildm'), get_string('brandingdesc', 'local_ildm')];
     $cards[] = ['features.php', get_string('features', 'local_ildm'), get_string('featuresdesc', 'local_ildm')];
     $cards[] = ['plugins.php', get_string('plugins', 'local_ildm'), get_string('pluginsdesc', 'local_ildm')];
+    $cards[] = ['sessions.php', get_string('sessions', 'local_ildm'), get_string('sessionsdesc', 'local_ildm')];
+    $cards[] = ['reports.php', get_string('reports', 'local_ildm'), get_string('reportsdesc', 'local_ildm')];
+    $cards[] = ['migration.php', get_string('migration', 'local_ildm'), get_string('migrationdesc', 'local_ildm')];
+    $cards[] = ['integrations.php', get_string('integrations', 'local_ildm'), get_string('integrationsdesc', 'local_ildm')];
+    $cards[] = ['content.php', get_string('contentrepositorypage', 'local_ildm'), get_string('contentdesc', 'local_ildm')];
+    $cards[] = ['rollout.php', get_string('rollout', 'local_ildm'), get_string('rolloutdesc', 'local_ildm')];
     $cards[] = ['venues.php', get_string('venues', 'local_ildm'), get_string('venuesdesc', 'local_ildm')];
 }
 if (helper::enabled('nominations')) {
@@ -25,6 +31,7 @@ if (helper::enabled('costs')) {
 }
 if (helper::enabled('checkin')) {
     $cards[] = ['checkin.php', get_string('checkin', 'local_ildm'), get_string('geospatialfacial', 'local_ildm')];
+    $cards[] = ['face.php', get_string('faceenrolment', 'local_ildm'), get_string('faceenrolmentdesc', 'local_ildm')];
 }
 if (helper::enabled('dashboard')) {
     $cards[] = ['dashboard.php', get_string('dashboard', 'local_ildm'), get_string('dashboarddesc', 'local_ildm')];
