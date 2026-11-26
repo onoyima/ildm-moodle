@@ -1,0 +1,164 @@
+<?php
+require(__DIR__ . '/../../config.php');
+
+use local_ildm\helper;
+
+$url = new moodle_url('/local/ildm/scope.php');
+helper::setup_page(get_string('scopemap', 'local_ildm'), $url, 'local/ildm:view');
+
+$context = context_system::instance();
+$canmanage = has_capability('local/ildm:manage', $context);
+
+$counts = [
+    'nominations' => $DB->count_records('ildm_nomination'),
+    'venues' => $DB->count_records('ildm_venue'),
+    'sessions' => $DB->count_records('ildm_session'),
+    'checkins' => $DB->count_records('ildm_checkin'),
+    'budget' => $DB->count_records('ildm_budget'),
+    'content' => $DB->count_records('ildm_content'),
+    'reports' => $DB->count_records('ildm_report'),
+    'migration' => $DB->count_records('ildm_migration'),
+    'integrations' => $DB->count_records('ildm_integration'),
+    'training' => $DB->count_records('ildm_training'),
+    'support' => $DB->count_records('ildm_support'),
+];
+
+$labels = [
+    'branding.php' => 'branding',
+    'features.php' => 'features',
+    'plugins.php' => 'plugins',
+    'nominations.php' => 'nominations',
+    'sessions.php' => 'sessions',
+    'venues.php' => 'venues',
+    'checkin.php' => 'checkin',
+    'face.php' => 'faceenrolment',
+    'costs.php' => 'costs',
+    'dashboard.php' => 'dashboard',
+    'reports.php' => 'reports',
+    'content.php' => 'contentrepositorypage',
+    'migration.php' => 'migration',
+    'integrations.php' => 'integrations',
+    'rollout.php' => 'rollout',
+];
+
+/**
+ * Render a small status badge.
+ */
+function ildm_scope_badge(string $status): string {
+    $classes = [
+        'scopeimplemented' => 'badge-success',
+        'scopepartial' => 'badge-warning',
+        'scopenotimplemented' => 'badge-danger',
+        'scopefeatureoff' => 'badge-secondary',
+    ];
+    $class = $classes[$status] ?? 'badge-secondary';
+    return '<span class="badge ' . $class . '">' . s(get_string($status, 'local_ildm')) . '</span>';
+}
+
+// [area, page, capability, feature gate, status string, demo data, what to check]
+$rows = [
+    ['Branding and theme', 'branding.php', 'local/ildm:manage', null, 'scopeimplemented',
+        'Tagline and colours seeded; theme set to ILDM.',
+        'Change a colour, save, reload the page, then restore it.'],
+    ['Features and plugins', 'features.php', 'local/ildm:manage', null, 'scopeimplemented',
+        'Nominations, costs, check-in and dashboard enabled.',
+        'Toggle a feature off/on and watch the sidebar links change.'],
+    ['Plugin readiness checklist', 'plugins.php', 'local/ildm:manage', null, 'scopeimplemented',
+        'Required/recommended plugin catalogue.',
+        'Review which deliverables are installed and which need a plugin.'],
+    ['Training nominations and approvals', 'nominations.php', 'local/ildm:view', 'nominations', 'scopeimplemented',
+        $counts['nominations'] . ' nominations: approved, pending, rejected.',
+        'Open a pending nomination and approve or reject it; the status badge changes.'],
+    ['Training sessions and calendar', 'sessions.php', 'local/ildm:manage', null, 'scopeimplemented',
+        $counts['sessions'] . ' sessions with venue, trainer and capacity.',
+        'Edit a session and save; a calendar event is created/updated.'],
+    ['Attendance venues', 'venues.php', 'local/ildm:manage', 'checkin', 'scopeimplemented',
+        $counts['venues'] . ' venues with coordinates and radius.',
+        'Edit the Abuja venue radius, then use it in a check-in.'],
+    ['Geofenced check-in', 'checkin.php', 'local/ildm:view', 'checkin', 'scopepartial',
+        $counts['checkins'] . ' check-ins with distance and status.',
+        'On this machine, open the page, choose a venue, click Capture and submit. Browser location only works on localhost or HTTPS.'],
+    ['Face enrolment / image upload', 'face.php', 'local/ildm:view', 'checkin', 'scopepartial',
+        helper::reference_image((int)$USER->id) === '' ? 'No reference image for your account yet.' : 'Reference image saved for your account.',
+        'Upload a JPG or PNG at least 96x96 px. This skeleton validates the image file; it does not detect a face locally.'],
+    ['Budget and cost tracking', 'costs.php', 'local/ildm:manage', 'costs', 'scopeimplemented',
+        $counts['budget'] . ' budget lines with spend and remaining.',
+        'Edit a budget line and confirm the totals recalculate.'],
+    ['Reporting dashboard', 'dashboard.php', 'local/ildm:view', 'dashboard', 'scopeimplemented',
+        'Live counts and approval/attendance percentages.',
+        'Approve a nomination or add a check-in, then reload to see the numbers move.'],
+    ['Saved reports and CSV export', 'reports.php', 'local/ildm:manage', null, 'scopeimplemented',
+        $counts['reports'] . ' runnable demo reports.',
+        'Click Run on a demo report, then click CSV to download it.'],
+    ['Content repository', 'content.php', 'local/ildm:manage', null, 'scopepartial',
+        $counts['content'] . ' inventory items.',
+        'Add/edit an item. This is a link-based inventory, not a real content library.'],
+    ['CSV data migration', 'mapping', 'local/ildm:manage', null, 'scopeimplemented',
+        $counts['migration'] . ' demo mapping definition.',
+        'Open the demo mapping to see headers mapped to ILDM fields; upload a CSV to import.'],
+    ['External integrations', 'integrations.php', 'local/ildm:manage', null, 'scopepartial',
+        $counts['integrations'] . ' disabled demo configs (HCM/PMS).',
+        'Configuration CRUD works. Do not click Run on the demo rows — no live connector exists.'],
+    ['Training and support register', 'rollout.php', 'local/ildm:manage', null, 'scopepartial',
+        $counts['training'] . ' training items, ' . $counts['support'] . ' support tickets.',
+        'Add/edit a training item or support ticket. These are admin registers, not a full rollout workflow.'],
+    ['Certificates', null, null, null, 'scopenotimplemented',
+        'mod_customcert is not installed.', 'No admin screen exists yet.'],
+    ['Oracle HCM live sync', null, null, null, 'scopenotimplemented',
+        'Demo config only; no real connector.', 'Requires new integration code and credentials.'],
+    ['PMS live sync', null, null, null, 'scopenotimplemented',
+        'Demo config only; no real connector.', 'Requires new integration code and credentials.'],
+];
+
+\local_ildm\ui::header();
+echo '<p>' . s(get_string('scopemapdesc', 'local_ildm')) . '</p>';
+
+echo '<h2 class="ildm-section-heading">' . s(get_string('scopeddemoheading', 'local_ildm')) . '</h2>';
+echo '<div class="ildm-tile-grid">';
+$summary = [
+    ['Nominations', $counts['nominations']],
+    ['Venues', $counts['venues']],
+    ['Sessions', $counts['sessions']],
+    ['Check-ins', $counts['checkins']],
+    ['Budget lines', $counts['budget']],
+    ['Reports', $counts['reports']],
+];
+foreach ($summary as $item) {
+    echo '<div class="ildm-tile"><span class="ildm-tile-title">' . s($item[0]) . '</span>';
+    echo '<span class="ildm-tile-desc display-6">' . s($item[1]) . '</span></div>';
+}
+echo '</div>';
+
+echo '<h2 class="ildm-section-heading">' . s(get_string('scopemap', 'local_ildm')) . '</h2>';
+echo '<table class="table table-striped"><thead><tr>';
+echo '<th>' . s(get_string('scopearea', 'local_ildm')) . '</th>';
+echo '<th>' . s(get_string('scopepage', 'local_ildm')) . '</th>';
+echo '<th>' . s(get_string('scopestatus', 'local_ildm')) . '</th>';
+echo '<th>' . s(get_string('scopedata', 'local_ildm')) . '</th>';
+echo '<th>' . s(get_string('scopehowtotest', 'local_ildm')) . '</th>';
+echo '</tr></thead><tbody>';
+
+foreach ($rows as $row) {
+    [$area, $page, $capability, $feature, $status, $data, $check] = $row;
+    echo '<tr>';
+    echo '<td><strong>' . s($area) . '</strong></td>';
+    echo '<td>';
+    if ($page === 'mapping') {
+        echo s(get_string('migration', 'local_ildm')) . ' / ' . s(get_string('preview', 'local_ildm'));
+    } else if ($page !== null && has_capability($capability, $context) &&
+        ($feature === null || helper::enabled($feature))) {
+        $link = new moodle_url('/local/ildm/' . $page);
+        echo '<a href="' . s($link->out()) . '">' . s(get_string($labels[$page], 'local_ildm')) . '</a>';
+    } else if ($page !== null && $feature !== null && !helper::enabled($feature)) {
+        echo s(get_string('scopefeatureoff', 'local_ildm'));
+    } else {
+        echo '-';
+    }
+    echo '</td>';
+    echo '<td>' . ildm_scope_badge($status) . '</td>';
+    echo '<td>' . s($data) . '</td>';
+    echo '<td>' . s($check) . '</td>';
+    echo '</tr>';
+}
+echo '</tbody></table>';
+\local_ildm\ui::footer();

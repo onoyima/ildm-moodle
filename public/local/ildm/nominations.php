@@ -10,7 +10,7 @@ helper::setup_page(get_string('nominations', 'local_ildm'), $url, 'local/ildm:vi
 $canapprove = has_capability('local/ildm:approve', context_system::instance());
 $records = $GLOBALS['DB']->get_records('ildm_nomination', null, 'timecreated DESC', '*', 0, 200);
 
-echo $OUTPUT->header();
+\local_ildm\ui::header();
 echo '<p>' . s(get_string('nominationsdesc', 'local_ildm')) . '</p>';
 if (has_capability('local/ildm:submit', context_system::instance())) {
     echo '<p><a class="btn btn-primary" href="' . s((new moodle_url('/local/ildm/nomination_edit.php'))->out()) .
@@ -44,4 +44,4 @@ if (!$records) {
     }
     echo '</tbody></table>';
 }
-echo $OUTPUT->footer();
+\local_ildm\ui::footer();

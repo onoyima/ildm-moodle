@@ -32,7 +32,8 @@ if ($form->is_cancelled()) {
 
         $binary = helper::decode_image($data->selfiedata);
         if ($binary === '') {
-            $errors[] = get_string('invalidimage', 'local_ildm');
+            $errors[] = get_string('invalidimagedetail', 'local_ildm',
+                helper::image_failure_reason($data->selfiedata));
         } else {
             $now = time();
             $id = $GLOBALS['DB']->insert_record('ildm_checkin', (object)[
@@ -81,7 +82,7 @@ if ($form->is_cancelled()) {
     }
 }
 
-echo $OUTPUT->header();
+\local_ildm\ui::header();
 foreach ($errors as $error) {
     echo '<div class="alert alert-danger">' . s($error) . '</div>';
 }
@@ -114,4 +115,4 @@ if ($records) {
     }
     echo '</tbody></table>';
 }
-echo $OUTPUT->footer();
+\local_ildm\ui::footer();

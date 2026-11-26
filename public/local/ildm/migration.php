@@ -134,7 +134,7 @@ if ($migration && data_submitted() && confirm_sesskey() && !$runimport) {
     redirect(new moodle_url($url, ['id' => $migration->id]), get_string('saved', 'local_ildm'));
 }
 
-echo $OUTPUT->header();
+\local_ildm\ui::header();
 foreach ($errors as $error) {
     echo '<div class="alert alert-danger">' . s($error) . '</div>';
 }
@@ -182,4 +182,4 @@ if ($items) {
     }
     echo '</tbody></table>';
 }
-echo $OUTPUT->footer();
+\local_ildm\ui::footer();

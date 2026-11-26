@@ -36,8 +36,8 @@ if ($decide && $record->status === 'pending') {
     }
 }
 
-echo $OUTPUT->header();
-echo '<table class="table table-bordered w-auto">';
+\local_ildm\ui::header();
+echo '<table class="table table-bordered">';
 echo '<tr><th>' . s(get_string('nominee', 'local_ildm')) . '</th><td>' . s(helper::user_name((int)$record->nomineeid)) . '</td></tr>';
 echo '<tr><th>' . s(get_string('course', 'core')) . '</th><td>' . s(helper::course_name((int)$record->courseid)) . '</td></tr>';
 echo '<tr><th>' . s(get_string('date', 'local_ildm')) . '</th><td>' .
@@ -55,4 +55,4 @@ if ($form) {
 }
 echo '<p><a href="' . s((new moodle_url('/local/ildm/nominations.php'))->out()) . '">' .
     s(get_string('goback', 'local_ildm')) . '</a></p>';
-echo $OUTPUT->footer();
+\local_ildm\ui::footer();

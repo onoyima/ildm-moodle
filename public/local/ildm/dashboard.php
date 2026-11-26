@@ -31,15 +31,15 @@ $cards = [
     [get_string('verified', 'local_ildm'), $verified, get_string('geospatialfacial', 'local_ildm'), $faces],
 ];
 
-echo $OUTPUT->header();
+\local_ildm\ui::header();
 echo '<p>' . s(get_string('dashboarddesc', 'local_ildm')) . '</p>';
-echo '<div class="row">';
+echo '<div class="ildm-tile-grid">';
 foreach ($cards as $card) {
-    echo '<div class="col-md-4 mb-3"><div class="card ildm-page"><div class="card-body">';
-    echo '<h5 class="card-title">' . s($card[0]) . '</h5>';
-    echo '<p class="card-text display-6">' . s($card[1]) . '</p>';
-    echo '<small class="text-muted">' . s($card[2]) . ': ' . s($card[3]) . '</small>';
-    echo '</div></div></div>';
+    echo '<div class="ildm-tile">';
+    echo '<h5 class="ildm-tile-title mb-0">' . s($card[0]) . '</h5>';
+    echo '<p class="ildm-tile-desc display-6">' . s($card[1]) . '</p>';
+    echo '<small class="ildm-tile-desc">' . s($card[2]) . ': ' . s($card[3]) . '</small>';
+    echo '</div>';
 }
 echo '</div>';
 
@@ -74,4 +74,4 @@ if ($rows) {
     }
     echo '</tbody></table>';
 }
-echo $OUTPUT->footer();
+\local_ildm\ui::footer();

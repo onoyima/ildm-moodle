@@ -91,21 +91,84 @@ class helper {
         return $course ? $course->fullname : '-';
     }
 
-    public static function decode_image($data): string {
-        $data = (string)$data;
-        if (preg_match('#^data:image/(jpeg|png);base64,(.+)$#', $data, $matches)) {
-            $data = $matches[2];
+    /**
+     * Return raw image bytes from raw binary, base64 or data URI input.
+     *
+     * @param mixed $data Raw binary, base64, or data URI image data.
+     * @return string Raw bytes, or the original value when no image is detected.
+     */
+    public static function image_bytes($data): string {
+        $value = is_string($data) ? $data : (string)$data;
+
+        if (preg_match('#^data:image/(?:jpeg|jpg|png);base64,(.+)$#s', trim($value), $matches)) {
+            $decoded = base64_decode(preg_replace('/\s+/', '', $matches[1]), true);
+            if ($decoded !== false) {
+                return $decoded;
+            }
         }
-        $binary = base64_decode($data, true);
-        if ($binary === false || strlen($binary) < 1024 || strlen($binary) > 10 * 1024 * 1024) {
-            return '';
+
+        // File uploads supply raw bytes; base64_decode() must not be used on them.
+        if (self::has_image_signature($value)) {
+            return $value;
+        }
+
+        $candidate = trim($value);
+        if ($candidate !== '' && preg_match('/^[A-Za-z0-9+\/=\s]+$/', $candidate)) {
+            $decoded = base64_decode(preg_replace('/\s+/', '', $candidate), true);
+            if ($decoded !== false && self::has_image_signature($decoded)) {
+                return $decoded;
+            }
+        }
+
+        return $value;
+    }
+
+    /** True when the bytes begin with a JPEG or PNG signature. */
+    protected static function has_image_signature(string $binary): bool {
+        return strncmp($binary, "\xFF\xD8\xFF", 3) === 0 ||
+            strncmp($binary, "\x89PNG\r\n\x1a\n", 8) === 0;
+    }
+
+    /** Explain why raw image bytes were rejected. */
+    protected static function image_binary_failure_reason(string $binary): string {
+        if (!self::has_image_signature($binary)) {
+            return 'not valid image data';
+        }
+        $length = strlen($binary);
+        if ($length < 64) {
+            return 'file is only ' . $length . ' bytes (minimum 64 bytes)';
+        }
+        if ($length > 10 * 1024 * 1024) {
+            return 'file is larger than 10 MB';
         }
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        if (!in_array($finfo->buffer($binary), ['image/jpeg', 'image/png'], true)) {
-            return '';
+        $mime = $finfo->buffer($binary);
+        if (!in_array($mime, ['image/jpeg', 'image/jpg', 'image/png'], true)) {
+            return 'detected type is ' . $mime . '; use JPG or PNG';
         }
         $info = @getimagesizefromstring($binary);
-        if (!$info || empty($info[0]) || empty($info[1]) || $info[0] < 120 || $info[1] < 120) {
+        if (!$info || empty($info[0]) || empty($info[1])) {
+            return 'image could not be decoded';
+        }
+        if ($info[0] < 96 || $info[1] < 96) {
+            return 'image is ' . $info[0] . 'x' . $info[1] . ' px (minimum 96x96 px)';
+        }
+        return '';
+    }
+
+    /**
+     * Explain why an uploaded image was rejected, for admin diagnostics.
+     *
+     * @param mixed $data Raw binary, base64, or data URI image data.
+     * @return string Empty string when the image is acceptable.
+     */
+    public static function image_failure_reason($data): string {
+        return self::image_binary_failure_reason(self::image_bytes($data));
+    }
+
+    public static function decode_image($data): string {
+        $binary = self::image_bytes($data);
+        if ($binary === '' || self::image_binary_failure_reason($binary) !== '') {
             return '';
         }
         $source = @imagecreatefromstring($binary);

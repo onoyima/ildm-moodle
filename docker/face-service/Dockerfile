@@ -1,5 +1,6 @@
 FROM python:3.11-slim
 ENV PYTHONUNBUFFERED=1
+ENV MAKEFLAGS="-j2"
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake libopenblas-dev liblapack-dev libjpeg-dev libpng-dev && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY requirements.txt .

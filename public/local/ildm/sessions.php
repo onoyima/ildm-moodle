@@ -76,7 +76,7 @@ if ($form->is_cancelled()) {
     redirect($url, get_string('saved', 'local_ildm'));
 }
 
-echo $OUTPUT->header();
+\local_ildm\ui::header();
 $form->display();
 $rows = $DB->get_records('ildm_session', null, 'starttime DESC', '*', 0, 200);
 if ($rows) {
@@ -101,4 +101,4 @@ if ($rows) {
     }
     echo '</tbody></table>';
 }
-echo $OUTPUT->footer();
+\local_ildm\ui::footer();

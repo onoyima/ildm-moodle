@@ -40,7 +40,7 @@ if ($form->is_cancelled()) {
     redirect($url, get_string('saved', 'local_ildm'));
 }
 
-echo $OUTPUT->header();
+\local_ildm\ui::header();
 $rows = $GLOBALS['DB']->get_records('ildm_budget', null, 'financialyear DESC, category');
 $totalbudget = 0;
 $totalspent = 0;
@@ -72,4 +72,4 @@ echo '<th>' . s(helper::format_money($totalspent)) . '</th>';
 echo '<th>' . s(helper::format_money($totalbudget - $totalspent)) . '</th>';
 echo '<th></th></tr></tfoot></table>';
 $form->display();
-echo $OUTPUT->footer();
+\local_ildm\ui::footer();

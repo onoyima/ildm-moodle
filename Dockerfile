@@ -12,9 +12,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libjpeg62-turbo-dev \
     libonig-dev \
     libpng-dev \
+    libxml2-dev \
     libzip-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" bcmath exif gd intl mbstring mysqli pdo_mysql soap zip \
+    && docker-php-ext-install -j2 bcmath exif gd intl mbstring mysqli pdo_mysql soap zip \
     && rm -rf /var/lib/apt/lists/*
 RUN printf 'memory_limit=256M\nmax_input_vars=5000\nupload_max_filesize=64M\npost_max_size=64M\n' > /usr/local/etc/php/conf.d/zz-ildm.ini
 RUN sed -ri -e 's!/var/www/html!/var/www/html/public!g' \

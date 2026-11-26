@@ -41,7 +41,7 @@ if ($form->is_cancelled()) {
     redirect($url, get_string('saved', 'local_ildm'));
 }
 
-echo $OUTPUT->header();
+\local_ildm\ui::header();
 echo '<p>' . s(get_string('venuesdesc', 'local_ildm')) . '</p>';
 $venues = $GLOBALS['DB']->get_records('ildm_venue', null, 'name');
 echo '<table class="table table-striped"><thead><tr>';
@@ -65,4 +65,4 @@ foreach ($venues as $venue) {
 }
 echo '</tbody></table>';
 $form->display();
-echo $OUTPUT->footer();
+\local_ildm\ui::footer();

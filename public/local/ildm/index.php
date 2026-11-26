@@ -7,10 +7,9 @@ $url = new moodle_url('/local/ildm/index.php');
 helper::setup_page(get_string('controlcenter', 'local_ildm'), $url, 'local/ildm:view');
 
 $canmanage = has_capability('local/ildm:manage', context_system::instance());
-$primary = \local_ildm\branding::colour('primarycolour', '#0B4F6C');
-$accent = \local_ildm\branding::colour('accentcolour', '#F4A261');
 
 $cards = [];
+$cards[] = ['scope.php', get_string('scopemap', 'local_ildm'), get_string('scopemapdesc', 'local_ildm')];
 if ($canmanage) {
     $cards[] = ['branding.php', get_string('branding', 'local_ildm'), get_string('brandingdesc', 'local_ildm')];
     $cards[] = ['features.php', get_string('features', 'local_ildm'), get_string('featuresdesc', 'local_ildm')];
@@ -37,22 +36,18 @@ if (helper::enabled('dashboard')) {
     $cards[] = ['dashboard.php', get_string('dashboard', 'local_ildm'), get_string('dashboarddesc', 'local_ildm')];
 }
 
-echo $OUTPUT->header();
-echo '<div class="ildm-accent mb-4">';
+\local_ildm\ui::header();
+echo '<div class="ildm-section-heading">';
 echo '<h2>' . s(get_string('controlcenter', 'local_ildm')) . '</h2>';
-echo '<p class="ildm-tagline">' . s(\local_ildm\branding::tagline()) . '</p>';
+echo '<p>' . s(get_string('featuresdesc', 'local_ildm')) . '</p>';
 echo '</div>';
-echo '<div class="row">';
+echo '<div class="ildm-tile-grid">';
 foreach ($cards as $card) {
-    echo '<div class="col-md-4 mb-3">';
-    echo '<div class="card h-100"><div class="card-body">';
-    echo '<h5 class="card-title"><a href="' . s($card[0]) . '">' . s($card[1]) . '</a></h5>';
-    echo '<p class="card-text">' . s($card[2]) . '</p>';
-    echo '</div></div></div>';
+    echo '<a class="ildm-tile" href="' . s($card[0]) . '">';
+    echo '<span class="ildm-tile-mark" aria-hidden="true">&rarr;</span>';
+    echo '<span class="ildm-tile-title">' . s($card[1]) . '</span>';
+    echo '<span class="ildm-tile-desc">' . s($card[2]) . '</span>';
+    echo '</a>';
 }
 echo '</div>';
-echo '<div class="mt-4" style="display:flex;gap:.5rem;">';
-echo '<span class="badge" style="background:' . s($primary) . ';">' . s($primary) . '</span>';
-echo '<span class="badge" style="background:' . s($accent) . ';">' . s($accent) . '</span>';
-echo '</div>';
-echo $OUTPUT->footer();
+\local_ildm\ui::footer();

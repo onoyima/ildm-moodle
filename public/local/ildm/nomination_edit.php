@@ -31,6 +31,6 @@ if ($form->is_cancelled()) {
     redirect(new moodle_url('/local/ildm/nominations.php'), get_string('saved', 'local_ildm'));
 }
 
-echo $OUTPUT->header();
+\local_ildm\ui::header();
 $form->display();
-echo $OUTPUT->footer();
+\local_ildm\ui::footer();

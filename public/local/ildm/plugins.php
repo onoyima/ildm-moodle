@@ -75,7 +75,7 @@ if ($form->is_cancelled()) {
     redirect($url, get_string('saved', 'local_ildm'));
 }
 
-echo $OUTPUT->header();
+\local_ildm\ui::header();
 echo '<p>' . s(get_string('pluginsdesc', 'local_ildm')) . '</p>';
 $form->display();
 echo '<table class="table table-striped"><thead><tr>';
@@ -110,4 +110,4 @@ echo '<p><a class="btn btn-outline-secondary" href="' .
     s((new moodle_url($url, ['reset' => 1, 'sesskey' => sesskey()]))->out()) . '">' .
     s(get_string('pluginreset', 'local_ildm')) . '</a></p>';
 echo '<p>' . s(get_string('requiredpluginsdesc', 'local_ildm')) . '</p>';
-echo $OUTPUT->footer();
+\local_ildm\ui::footer();

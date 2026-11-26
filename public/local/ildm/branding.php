@@ -38,7 +38,7 @@ if ($form->is_cancelled()) {
     redirect($url, get_string('saved', 'local_ildm'));
 }
 
-echo $OUTPUT->header();
+\local_ildm\ui::header();
 echo '<p>' . s(get_string('brandingdesc', 'local_ildm')) . '</p>';
 $form->display();
-echo $OUTPUT->footer();
+\local_ildm\ui::footer();

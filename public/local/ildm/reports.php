@@ -102,7 +102,7 @@ if ($run) {
     }
 }
 
-echo $OUTPUT->header();
+\local_ildm\ui::header();
 echo '<div class="mb-3">';
 foreach (dynamic::allowed_tables() as $tableoption) {
     $label = $tableoption === $selectedtable ? 'btn btn-primary' : 'btn btn-outline-secondary';
@@ -144,4 +144,4 @@ if ($run) {
     }
     echo '</tbody></table>';
 }
-echo $OUTPUT->footer();
+\local_ildm\ui::footer();

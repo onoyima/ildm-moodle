@@ -59,14 +59,12 @@ if ($form->is_cancelled()) {
     ];
     if ($existing) {
         $record->id = $existing->id;
-        $DB->update_record('ildm_integration', $record);
-    } else {
-        $DB->insert_record('ildm_integration', $record);
     }
+    dynamic::save_integration($record);
     redirect($url, get_string('saved', 'local_ildm'));
 }
 
-echo $OUTPUT->header();
+\local_ildm\ui::header();
 $form->display();
 $items = $DB->get_records('ildm_integration', null, 'name', '*', 0, 200);
 if ($items) {
@@ -93,4 +91,4 @@ if ($items) {
     }
     echo '</tbody></table>';
 }
-echo $OUTPUT->footer();
+\local_ildm\ui::footer();

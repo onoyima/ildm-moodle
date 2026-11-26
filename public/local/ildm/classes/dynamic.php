@@ -173,4 +173,44 @@ class dynamic {
         $DB->set_field('ildm_integration', 'lasterror', '', ['id' => $integration->id]);
         $DB->set_field('ildm_integration', 'nextrun', $now + max(60, (int)$integration->interval), ['id' => $integration->id]);
     }
+
+    /**
+     * Save an integration row without sending the reserved column name
+     * "interval" through Moodle's generic insert/update builder.
+     *
+     * MariaDB/MySQL reserve INTERVAL, so the column must be quoted when the
+     * value is written. All other fields use normal Moodle DML.
+     *
+     * @param \stdClass $record Integration record; 'interval' is handled separately.
+     * @return int Record id.
+     */
+    public static function save_integration(\stdClass $record): int {
+        global $DB;
+
+        $record = clone $record;
+        $interval = (int)($record->interval ?? 3600);
+        unset($record->interval);
+
+        if (!empty($record->id)) {
+            $id = (int)$record->id;
+            $DB->update_record('ildm_integration', $record);
+        } else {
+            unset($record->id);
+            $id = (int)$DB->insert_record('ildm_integration', $record);
+        }
+
+        $family = $DB->get_dbfamily();
+        if ($family === 'mysql') {
+            $column = '`interval`';
+        } else if ($family === 'postgres') {
+            $column = '"interval"';
+        } else if ($family === 'mssql') {
+            $column = '[interval]';
+        } else {
+            $column = 'interval';
+        }
+        $DB->execute("UPDATE {ildm_integration} SET $column = ? WHERE id = ?", [$interval, $id]);
+
+        return $id;
+    }
 }
