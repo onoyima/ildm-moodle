@@ -203,6 +203,63 @@ class helper {
     }
 
     /**
+     * Capture-screen text with built-in English defaults.
+     *
+     * These strings are deliberately served from this method rather than the
+     * Moodle language cache. A stale language cache otherwise shows raw
+     * [[stringid]] tokens or older wording on the identity capture screens
+     * until every cache is purged.
+     *
+     * @param string $key Language string key.
+     * @return string
+     */
+    public static function capture_string(string $key): string {
+        $defaults = [
+            'loginfaceverify' => 'Confirm your identity',
+            'loginfacefailed' => 'Face verification failed. Ask an administrator if you need your profile image unlocked.',
+            'loginfacedesc' => 'Work in a bright place, keep your face clear and uncovered, and complete every posed capture. All poses are checked against your saved passport-style photo before you continue.',
+            'startfacecapture' => 'Start camera and capture poses',
+            'capturelocation' => 'Capture location',
+            'capturepose' => 'Capture',
+            'restartfacecapture' => 'Start again',
+            'facecaptureguide' => 'Live identity check',
+            'facecaptureguidedesc' => 'Move to a bright, evenly lit place. Keep your face clear and uncovered. Each capture is checked against your saved passport-style photo, so follow the instructions in order.',
+            'facecapturestartprompt' => 'Start the camera, then follow each pose instruction.',
+            'facecapturethumbsempty' => 'No poses captured yet.',
+            'facelivepreview' => 'Live camera preview',
+            'faceposefront' => 'Face forward',
+            'faceposefrontinstruction' => 'Look straight at the camera with your eyes open.',
+            'faceposeleft' => 'Turn left',
+            'faceposeleftinstruction' => 'Turn your head slowly to your left, then hold still.',
+            'faceposeright' => 'Turn right',
+            'faceposerightinstruction' => 'Turn your head slowly to your right, then hold still.',
+            'faceposeup' => 'Look up',
+            'faceposeupinstruction' => 'Tilt your head gently upward, keeping your face in frame.',
+            'faceposedown' => 'Look down',
+            'faceposedowninstruction' => 'Tilt your head gently downward, keeping your face in frame.',
+            'faceposeblink' => 'Blink',
+            'faceposeblinkinstruction' => 'Blink twice, then keep both eyes closed for the capture.',
+            'faceposesrequired' => 'Complete every face capture step before verifying.',
+            'faceerrornoface' => 'Your face was not clear enough in one or more captures. Move to a brighter place, keep your face uncovered, and try again.',
+            'faceerrorblink' => 'The blink capture did not show closed eyes. Blink twice, then keep both eyes closed when you capture.',
+            'faceerrorduplicate' => 'The captures were too similar. Follow each pose instruction and capture again.',
+            'verifyandstart' => 'Verify and start quiz',
+            'quizgatedesc' => 'Complete the location and posed face checks below to start your quiz attempt.',
+            'locationrequired' => 'A captured location is required.',
+            'venuerequired' => 'Select an allowed venue.',
+            'locationaccuracyfailed' => 'Location accuracy is too low. Try again near a window or outdoors.',
+            'invalidcoords' => 'The captured coordinates are invalid.',
+            'geofencefailed' => 'You are not inside the allowed venue radius.',
+            'verificationpassed' => 'Verification passed',
+            'faceverified' => 'Face verified',
+            'facefailed' => 'Face verification failed',
+            'quizgate' => 'Verify before quiz',
+            'venue' => 'Venue',
+        ];
+        return $defaults[$key] ?? get_string($key, 'local_ildm');
+    }
+
+    /**
      * Ordered live-capture poses used by the login and quiz identity checks.
      *
      * @return array<int, array{key: string, field: string, label: string, instruction: string}>
@@ -221,8 +278,8 @@ class helper {
             $result[] = [
                 'key' => $step[0],
                 'field' => $step[1],
-                'label' => get_string($step[2], 'local_ildm'),
-                'instruction' => get_string($step[3], 'local_ildm'),
+                'label' => self::capture_string($step[2]),
+                'instruction' => self::capture_string($step[3]),
             ];
         }
         return $result;

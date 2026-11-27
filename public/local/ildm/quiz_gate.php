@@ -1,6 +1,7 @@
 <?php
 require(__DIR__ . '/../../config.php');
 
+use local_ildm\capture_ui;
 use local_ildm\helper;
 
 $cmid = required_param('cmid', PARAM_INT);
@@ -36,30 +37,32 @@ if (!empty($config->geofenceenabled) && !empty($config->venueid)) {
     }
 }
 
-helper::setup_page(get_string('quizgate', 'local_ildm'), $gateurl, 'local/ildm:view');
+helper::setup_page(helper::capture_string('quizgate'), $gateurl, 'local/ildm:view');
 $PAGE->set_context($modulecontext);
 $PAGE->requires->js(new moodle_url('/local/ildm/js/face_capture.js'));
 
-$form = new \local_ildm\form\proctor_gate_form($gateurl, ['config' => $config, 'venue' => $venue]);
 $errors = [];
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    require_sesskey();
 
-if ($form->is_cancelled()) {
-    redirect($quizview);
-} else if ($data = $form->get_data()) {
-    if ((int)$data->cmid !== $cmid) {
+    if ((int)optional_param('cmid', 0, PARAM_INT) !== $cmid) {
         throw new moodle_exception('quiznotfound', 'local_ildm');
     }
 
-    $latitude = (float)($data->latitude ?? 0);
-    $longitude = (float)($data->longitude ?? 0);
-    $accuracy = (float)($data->accuracy ?? 0);
+    $latitude = (float)optional_param('latitude', 0, PARAM_RAW);
+    $longitude = (float)optional_param('longitude', 0, PARAM_RAW);
+    $accuracy = (float)optional_param('accuracy', 0, PARAM_RAW);
     $maxaccuracy = (float)helper::config('maxlocationaccuracy', 100);
 
     if ($latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
-        $errors[] = get_string('invalidcoords', 'local_ildm');
+        $errors[] = helper::capture_string('invalidcoords');
     }
     if ($accuracy <= 0 || $accuracy > $maxaccuracy) {
-        $errors[] = get_string('locationaccuracyfailed', 'local_ildm', number_format($accuracy, 0));
+        $errors[] = helper::capture_string('locationaccuracyfailed') .
+            ' (' . number_format($accuracy, 0) . ' m reported).';
+    }
+    if (!empty($config->geofenceenabled) && !optional_param('venueid', 0, PARAM_INT)) {
+        $errors[] = helper::capture_string('venuerequired');
     }
 
     $distance = 0.0;
@@ -69,7 +72,8 @@ if ($form->is_cancelled()) {
             (float)$venue->latitude, (float)$venue->longitude);
         $inside = ($distance * 1000) <= (int)$venue->radius;
         if (!$inside) {
-            $errors[] = get_string('geofencefailed', 'local_ildm', number_format($distance, 2));
+            $errors[] = helper::capture_string('geofencefailed') .
+                ' (' . number_format($distance, 2) . ' km from the venue).';
         }
     }
 
@@ -79,9 +83,9 @@ if ($form->is_cancelled()) {
     if (!empty($config->faceenabled)) {
         $images = [];
         foreach (helper::face_capture_steps() as $step) {
-            $value = trim((string)($data->{$step['field']} ?? ''));
+            $value = trim((string)optional_param($step['field'], '', PARAM_RAW));
             if ($value === '' || helper::decode_image($value) === '') {
-                $errors[] = get_string('faceposesrequired', 'local_ildm');
+                $errors[] = helper::capture_string('faceposesrequired');
                 break;
             }
             if ($step['key'] === 'front') {
@@ -103,7 +107,7 @@ if ($form->is_cancelled()) {
                 } else if (($result['error'] ?? '') === 'duplicate_capture') {
                     $errorkey = 'faceerrorduplicate';
                 }
-                $errors[] = get_string($errorkey, 'local_ildm');
+                $errors[] = helper::capture_string($errorkey);
             }
         }
     }
@@ -145,7 +149,7 @@ if ($form->is_cancelled()) {
 
         \local_ildm\event\checkin_recorded::create_from_id($checkinid, $status)->trigger();
         helper::mark_proctor_token($cmid);
-        redirect($quizview, get_string('verificationpassed', 'local_ildm'));
+        redirect($quizview, helper::capture_string('verificationpassed'));
     }
 }
 
@@ -153,6 +157,18 @@ if ($form->is_cancelled()) {
 foreach ($errors as $error) {
     echo '<div class="alert alert-danger">' . s($error) . '</div>';
 }
-echo '<p>' . s(get_string('quizgatedesc', 'local_ildm')) . '</p>';
-$form->display();
+$faceenabled = !empty($config->faceenabled);
+capture_ui::render($gateurl, [
+    'cmid' => $cmid,
+    'steps' => $faceenabled ? helper::face_capture_steps() : [],
+    'faceenabled' => $faceenabled,
+    'geolocation' => true,
+    'maxaccuracy' => (int)helper::config('maxlocationaccuracy', 100),
+    'submitlabel' => helper::capture_string('verifyandstart'),
+    'cancelurl' => $quizview,
+    'venue' => $venue,
+    'intro' => helper::capture_string('quizgatedesc'),
+    'status' => $faceenabled ? helper::capture_string('facecapturestartprompt') :
+        'Capture your location, then submit to start your quiz.',
+]);
 \local_ildm\ui::footer();

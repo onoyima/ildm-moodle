@@ -161,6 +161,11 @@ administration.
     capture is checked for closed eyes. Only a verified set continues to the
     original page.
 
+The capture screen is a dedicated responsive workspace, not a standard Moodle
+form: the pose checklist sits beside the live preview on desktop, then stacks
+into one column on tablets and phones. The current pose is highlighted, captured
+poses get a green tick, and all buttons remain full-width on small screens.
+
 On subsequent logins the user is not asked to upload again. They are asked for
 the same six-pose webcam check before continuing. The verification is stored in
 the current Moodle session; logging out and back in requires a new face check.
@@ -368,6 +373,7 @@ Expected behaviour:
 After any CSS, theme or plugin UI change:
 
 ```bash
+sudo docker compose exec -T web php admin/cli/upgrade.php --non-interactive
 sudo docker compose exec -T web php admin/cli/purge_caches.php
 ```
 
@@ -377,7 +383,8 @@ Then press `Ctrl+F5`.
 
 | Symptom | Fix |
 | --- | --- |
-| Old layout after a change | Purge Moodle caches and hard-refresh. |
+| Old layout after a change | Run the plugin upgrade, purge caches, then hard-refresh. |
+| Raw `[[facecaptureguide]]` tokens on capture page | Run the upgrade and purge caches. Capture labels are now built into the plugin, so they render correctly even before the language cache refreshes. |
 | `docker-compose: command not found` | Use `sudo docker compose`. |
 | New proctoring page missing | Run the upgrade step, purge caches, and check the admin has `local/ildm:manage`. |
 | No quizzes listed | Create a Moodle quiz in a course first; the seeder does not create one. |

@@ -219,5 +219,11 @@ function xmldb_local_ildm_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112702, 'local', 'ildm');
     }
 
+    if ($oldversion < 2026112703) {
+        // Capture-screen markup and theme CSS changed. Clear stale language and theme caches.
+        purge_all_caches();
+        upgrade_plugin_savepoint(true, 2026112703, 'local', 'ildm');
+    }
+
     return true;
 }
