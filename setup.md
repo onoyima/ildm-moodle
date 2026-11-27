@@ -430,25 +430,165 @@ The project source is in Git. Commit and push code changes separately.
 
 ---
 
-## 13. HTTPS later
+## 13. Public HTTPS access
 
-Browser geolocation and camera access from remote machines are reliable only with HTTPS.
+Use HTTPS when people will access Moodle from other computers, especially for **browser geolocation** and **camera face verification**. Plain HTTP works only on `localhost`; browsers block location/camera on remote HTTP sites.
 
-To enable HTTPS later:
+This repo already includes a Caddy HTTPS proxy. It listens on host port `443` and forwards to the internal Moodle container. It does **not** use host port `80`.
 
-1. point a real DNS name at the server,
-2. set `MOODLE_DOMAIN=your.real.domain`,
-3. set `MOODLE_WWWROOT=https://your.real.domain`,
-4. open TCP `443` in UFW and the cloud security group,
-5. start the proxy:
+### 13.1 Before you start
+
+You need:
+
+- a real DNS name, for example `moodle.example.edu`,
+- that DNS name pointing to the remote server's public IP,
+- inbound TCP `443` allowed to the server,
+- sudo on the remote server.
+
+Check DNS from your local computer:
 
 ```bash
-sudo docker compose --profile proxy up -d
+nslookup moodle.example.edu
 ```
 
-**What it does:** starts the Caddy HTTPS proxy container.
+**What it does:** confirms the name resolves to the server's public IP.
 
-**What it does not do:** create DNS records, open cloud firewall rules, or automatically convert an existing HTTP install. Set `MOODLE_WWWROOT` correctly before the first Moodle install when possible.
+**What it does not do:** create the DNS record or open the firewall.
+
+If `nslookup` is unavailable, use:
+
+```bash
+getent hosts moodle.example.edu
+```
+
+### 13.2 Set HTTPS values in `.env`
+
+REMOTE:
+
+```bash
+cd /var/www/ildm-moodle
+sudo cp .env .env.http-backup
+sudo sed -i \
+  -e 's|^MOODLE_WWWROOT=.*|MOODLE_WWWROOT=https://moodle.example.edu|' \
+  -e 's|^MOODLE_DOMAIN=.*|MOODLE_DOMAIN=moodle.example.edu|' \
+  -e 's|^MOODLE_SSL_PROXY=.*|MOODLE_SSL_PROXY=1|' \
+  .env
+```
+
+**What it does:**
+
+- keeps a copy of the HTTP config,
+- sets the public HTTPS URL,
+- tells Caddy which domain to request a certificate for,
+- tells Moodle it is behind an HTTPS reverse proxy.
+
+**What it does not do:** create DNS, open port `443`, or restart containers yet.
+
+Open the firewall:
+
+```bash
+sudo ufw allow 443/tcp comment 'Caddy HTTPS'
+```
+
+**What it does:** allows public HTTPS traffic to the server.
+
+**What it does not do:** open port `80`, change Apache, or create a cloud-provider security-group rule. If the server is a cloud VM, also allow TCP `443` in the provider firewall/security group.
+
+### 13.3 Remove public HTTP publishing
+
+For a real HTTPS-only setup, edit `docker-compose.yml` and remove this block from the `web` service:
+
+```yaml
+ports:
+  - "8081:80"
+```
+
+It should become:
+
+```yaml
+# HTTP is internal only. Public access uses the proxy on port 443.
+```
+
+**What it does:** stops Docker from publishing Moodle HTTP directly on the host.
+
+**What it does not do:** break Caddy. Caddy reaches Moodle internally as `web:80`.
+
+If you still need port `8081` for local testing, leave it. Do not open TCP `8081` in the firewall once HTTPS is live.
+
+### 13.4 Start the HTTPS proxy
+
+```bash
+sudo docker compose --profile proxy up -d --force-recreate web cron proxy
+```
+
+**What it does:**
+
+- recreates `web` so Moodle reads the new HTTPS values,
+- recreates `cron` so scheduled tasks use the same config,
+- starts the `proxy` Caddy container,
+- requests a Let's Encrypt certificate for `MOODLE_DOMAIN`.
+
+**What it does not do:**
+
+- touch host Apache or host MySQL,
+- publish port `80`,
+- create DNS records.
+
+Watch certificate issuance:
+
+```bash
+sudo docker compose logs -f proxy
+```
+
+**What it does:** shows Caddy's certificate request and any errors.
+
+**What it does not do:** fix DNS or firewall problems automatically.
+
+### 13.5 Clear Moodle caches
+
+```bash
+sudo docker compose exec -T web php admin/cli/purge_caches.php
+```
+
+**What it does:** clears cached HTTP URLs, theme CSS and language strings.
+
+**What it does not do:** recreate containers or change DNS.
+
+### 13.6 Verify HTTPS
+
+REMOTE:
+
+```bash
+curl -I https://moodle.example.edu/
+```
+
+LOCAL, from your computer:
+
+```bash
+curl -I https://moodle.example.edu/
+```
+
+**What it does:** confirms Moodle answers over HTTPS from both sides.
+
+Expected result: `200 OK` or a redirect to `/login/index.php`.
+
+Browser URL:
+
+```text
+https://moodle.example.edu
+```
+
+Geolocation and camera prompts now work from remote machines because the site is a secure origin.
+
+### 13.7 Common HTTPS problems
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Caddy certificate error | DNS does not point to the server, or TCP 443 is blocked | Fix DNS and firewall/security group, then `sudo docker compose restart proxy`. |
+| Redirect loop | `MOODLE_WWWROOT` still says `http://...` | Set it to `https://...`, recreate `web`, purge caches. |
+| Pages load but assets are blocked | stale Moodle cache | Run `purge_caches.php` and hard-refresh with `Ctrl+F5`. |
+| Geolocation still blocked | browser is still on the HTTP URL | Use the exact `https://moodle.example.edu` URL. |
+| Cannot reach site from laptop | firewall or security group blocks 443 | Allow inbound TCP 443 on the server and cloud provider. |
 
 ---
 
