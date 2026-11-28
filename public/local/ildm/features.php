@@ -17,6 +17,7 @@ if ($form->is_cancelled()) {
     foreach (['currency', 'venue_lat', 'venue_lng', 'venue_radius', 'maxlocationaccuracy', 'face_api_url', 'face_api_token', 'face_tolerance'] as $key) {
         set_config($key, trim((string)($data->{$key} ?? '')), 'local_ildm');
     }
+    helper::apply_picture_lock(!empty($data->feature_faceprofile));
     theme_reset_all_caches();
     redirect($url, get_string('saved', 'local_ildm'));
 }

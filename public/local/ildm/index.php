@@ -9,7 +9,6 @@ helper::setup_page(get_string('controlcenter', 'local_ildm'), $url, 'local/ildm:
 $canmanage = has_capability('local/ildm:manage', context_system::instance());
 
 $cards = [];
-$cards[] = ['scope.php', get_string('scopemap', 'local_ildm'), get_string('scopemapdesc', 'local_ildm')];
 if ($canmanage) {
     $cards[] = ['branding.php', get_string('branding', 'local_ildm'), get_string('brandingdesc', 'local_ildm')];
     $cards[] = ['features.php', get_string('features', 'local_ildm'), get_string('featuresdesc', 'local_ildm')];

@@ -225,5 +225,32 @@ function xmldb_local_ildm_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112703, 'local', 'ildm');
     }
 
+    if ($oldversion < 2026112704) {
+        // Lock Moodle profile pictures while face profiles are on, and copy existing
+        // ILDM reference photos into Moodle profile pictures.
+        $faceprofile = !empty(get_config('local_ildm', 'feature_faceprofile'));
+        \local_ildm\helper::apply_picture_lock($faceprofile);
+        if ($faceprofile) {
+            $fs = get_file_storage();
+            $files = $DB->get_records_select('files',
+                "component = 'local_ildm' AND filearea = 'facereference' AND filename <> '.'", null, '', 'id,userid');
+            foreach ($files as $row) {
+                $file = $fs->get_file_by_id($row->id);
+                if ($file && $row->userid) {
+                    \local_ildm\helper::sync_profile_picture((int)$row->userid, $file->get_content());
+                }
+            }
+        }
+        // New proctoring language strings. Clear the language cache.
+        purge_all_caches();
+        upgrade_plugin_savepoint(true, 2026112704, 'local', 'ildm');
+    }
+
+    if ($oldversion < 2026112705) {
+        // New quiz settings form callbacks in lib.php. Clear the plugin function cache.
+        purge_all_caches();
+        upgrade_plugin_savepoint(true, 2026112705, 'local', 'ildm');
+    }
+
     return true;
 }

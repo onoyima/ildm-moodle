@@ -11,9 +11,17 @@ helper::setup_page(get_string('viewnomination', 'local_ildm'), $url, 'local/ildm
 
 $record = $GLOBALS['DB']->get_record('ildm_nomination', ['id' => $id], '*', MUST_EXIST);
 $canapprove = has_capability('local/ildm:approve', context_system::instance());
+$canseeall = $canapprove || has_capability('local/ildm:manage', context_system::instance());
+if (!$canseeall && !helper::is_own_nomination($record)) {
+    throw new required_capability_exception(context_system::instance(), 'local/ildm:approve', 'nopermission', '');
+}
 
 if ($decide && !$canapprove) {
     throw new required_capability_exception(context_system::instance(), 'local/ildm:approve', 'nopermission', '');
+}
+if ($decide && helper::is_own_nomination($record)) {
+    // Separation of duties: nobody approves a nomination they raised or that names them.
+    throw new moodle_exception('cannotdecideown', 'local_ildm');
 }
 
 $form = null;
@@ -22,7 +30,7 @@ if ($decide && $record->status === 'pending') {
     $form->set_data(['id' => $id, 'status' => 'approved', 'decisionnote' => $record->decisionnote]);
     if ($form->is_cancelled()) {
         redirect(new moodle_url('/local/ildm/nomination_view.php', ['id' => $id]));
-    } else if ($data = $form->get_data()) {
+    } else if (($data = $form->get_data()) && in_array($data->status, ['approved', 'rejected'], true)) {
         $GLOBALS['DB']->update_record('ildm_nomination', (object)[
             'id' => $id,
             'status' => $data->status,

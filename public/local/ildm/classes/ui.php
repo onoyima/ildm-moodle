@@ -19,7 +19,6 @@ class ui {
     public static function groups(): array {
         return [
             'navoverview' => [
-                ['scope.php', 'scopemap', 'local/ildm:view', null],
                 ['dashboard.php', 'dashboard', 'local/ildm:view', 'dashboard'],
                 ['index.php', 'controlcenter', 'local/ildm:view', null],
             ],
@@ -121,12 +120,6 @@ class ui {
         }
         echo '</nav>';
 
-        echo '<div class="ildm-sidebar-foot">';
-        echo '<span class="ildm-demo-dot" aria-hidden="true"></span>';
-        echo s(get_string('navdemodata', 'local_ildm'));
-        echo '<a href="' . s((new \moodle_url('/local/ildm/dashboard.php'))->out()) . '">' .
-            s(get_string('dashboard', 'local_ildm')) . ' &rarr;</a>';
-        echo '</div>';
         echo '</aside>';
 
         echo '<main class="ildm-main">';

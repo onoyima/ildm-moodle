@@ -433,7 +433,7 @@ body.ildm-sidebar-collapsed .ildm-sidebar-toggle {
     box-shadow: 0 8px 20px rgba(18, 60, 77, .06);
     transition: transform .16s ease, box-shadow .16s ease;
 }
-.ildm-tile:hover {
+a.ildm-tile:hover {
     transform: translateY(-2px);
     box-shadow: 0 14px 28px rgba(18, 60, 77, .12);
 }
@@ -1368,7 +1368,7 @@ body.ildm-page .ildm-content > .row > [class*="col-"] {
 .navbar.bg-primary, .navbar.bg-dark {
     background-color: var(--ildm-primary) !important;
 }
-body.ildm-page a { color: var(--ildm-primary); }
+body.ildm-page a:not(.btn) { color: var(--ildm-primary); }
 
 /* --------------------------------------------------------------------------
    Responsive behaviour aligned with Bootstrap breakpoints.
@@ -1475,6 +1475,70 @@ body.ildm-page a { color: var(--ildm-primary); }
     .ildm-content .mform .buttons .btn {
         width: 100% !important;
     }
+}
+
+/* --------------------------------------------------------------------------
+   Design fixes (Nov 2026).
+   -------------------------------------------------------------------------- */
+/* Bootstrap checkboxes have no intrinsic width; "auto" collapsed them to a line. */
+.ildm-content .mform input.form-check-input[type="checkbox"],
+.ildm-content .mform input.form-check-input[type="radio"],
+.ildm-content input.form-check-input[type="checkbox"],
+.ildm-content input.form-check-input[type="radio"] {
+    width: 1.15em !important;
+    height: 1.15em !important;
+    flex: 0 0 auto;
+    margin-top: .2em;
+}
+/* Long money values must not dominate a tile. */
+.ildm-tile-desc.display-6 {
+    font-size: clamp(1.35rem, 2.1vw, 1.85rem);
+    overflow-wrap: anywhere;
+}
+/* Empty thumbnail message spans the whole thumbnail panel. */
+.ildm-face-thumbs > .ildm-preview-empty {
+    grid-column: 1 / -1;
+    min-height: 8rem;
+}
+.ildm-capture-status[hidden] { display: none !important; }
+.ildm-capture-status { margin-bottom: 0; }
+.ildm-capture-actions { padding-top: 1rem; }
+/* Capture buttons: equal height, label centred. */
+.ildm-capture-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.9rem;
+    text-align: center;
+}
+.ildm-capture-intro {
+    max-width: 70ch;
+    color: var(--ildm-muted);
+}
+/* Small screens: one horizontally scrolling strip of links instead of stacked columns. */
+@media (max-width: 991.98px) {
+    .ildm-sidebar-toggle { display: none; }
+    .ildm-brand,
+    body.ildm-sidebar-collapsed .ildm-brand { margin: 0 0 .6rem .2rem; }
+    .ildm-nav,
+    body.ildm-sidebar-collapsed .ildm-nav {
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+        mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+    }
+    .ildm-nav-group,
+    body.ildm-sidebar-collapsed .ildm-nav-group {
+        display: flex;
+        gap: .35rem;
+    }
+    .ildm-nav-link,
+    body.ildm-sidebar-collapsed .ildm-nav-link {
+        margin-bottom: 0;
+        border: 1px solid var(--ildm-line);
+        background: var(--ildm-soft);
+    }
+    .ildm-nav-link.active { border-color: var(--ildm-primary); }
+    .ildm-nav-dot { display: none; }
 }
 CSS;
 

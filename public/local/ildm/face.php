@@ -75,6 +75,7 @@ if ($form->is_cancelled()) {
         ], $binary);
         $fs->delete_area_files($context->id, 'local_ildm', 'faceupload', 0);
         helper::set_profile_lock($userid, true, (int)$USER->id);
+        helper::sync_profile_picture($userid, $binary);
         redirect($return, get_string('facereferenceuploaded', 'local_ildm'));
     }
 }

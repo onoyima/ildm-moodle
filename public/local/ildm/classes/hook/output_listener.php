@@ -135,8 +135,18 @@ class output_listener {
         if (!$config || (empty($config->faceenabled) && empty($config->geofenceenabled))) {
             return;
         }
+        // The token only has to be valid when an attempt is opened. Once an attempt has
+        // been opened with a valid token, later pages of that attempt are not re-checked,
+        // so long quizzes are not interrupted when the token lifetime runs out.
+        $attemptid = $path === '/mod/quiz/attempt.php' ? optional_param('attempt', 0, PARAM_INT) : 0;
+        if ($attemptid && \local_ildm\helper::proctor_attempt_verified($attemptid)) {
+            return;
+        }
         if (!\local_ildm\helper::proctor_token_valid($cmid)) {
             redirect(new \moodle_url('/local/ildm/quiz_gate.php', ['cmid' => $cmid]));
+        }
+        if ($attemptid) {
+            \local_ildm\helper::mark_proctor_attempt($attemptid);
         }
     }
 }

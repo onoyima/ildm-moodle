@@ -10,10 +10,11 @@ For day-to-day usage, see [USER-GUIDE.md](USER-GUIDE.md).
 - URL: `http://localhost:8081`
 - Host port: **8081** (verified free; 80, 8080, 3306 remain with existing apps)
 - Caddy HTTPS proxy: **not started** (its `proxy` profile is off by default)
-- Compose project name: `ildm_test`, so containers/networks/volumes are isolated
+- Compose project name: taken from the folder name (`ildm-moodle`), so containers/networks/volumes
+  stay separate from other apps. `docker-compose.yml` does not set a `name:`.
 - Dockerfile fixed: added missing `libxml2-dev` required by the `soap` PHP extension
 - Dedicated MariaDB container + dedicated Moodle data volume
-- Admin password for install: `AdminTest2026!`
+- Admin password for install: choose your own and keep it out of this repo
 - DB passwords are in `.env` (git-ignored)
 
 ## Install Docker Compose first
@@ -41,8 +42,8 @@ Then install the Moodle database:
 ```bash
 sudo docker compose exec -T web php admin/cli/install_database.php \
   --adminuser=admin \
-  --adminpass='AdminTest2026!' \
-  --adminemail=clintonfaze@gmail.com \
+  --adminpass='REPLACE_WITH_ADMIN_PASSWORD' \
+  --adminemail=admin@your-domain \
   --fullname="ILDM" \
   --shortname="ILDM" \
   --agree-license
@@ -74,15 +75,14 @@ lines, check-ins, content, reports, a CSV mapping, clearly-disabled HCM/PMS
 configs, training items and support tickets. It also enables the ILDM features
 and switches the site theme to `ildm`.
 
-Log in as `admin` / `AdminTest2026!`, then open **ILDM → Control centre**. The
+Log in as `admin` with the password you chose at install, then open **ILDM → Control centre**. The
 new layout has one sidebar only: Moodle's native drawers and their toggle buttons
 are hidden on ILDM pages. The ILDM sidebar is fixed to the extreme left from top to
 bottom and is open by default; click the `☰` button to collapse it to an icon rail.
-On smaller screens it becomes a horizontal bar. Open **Scope test map** in the sidebar: it lists every
-testable area, its seeded data and what to click. The dashboard is the quickest
+On smaller screens it becomes a horizontal bar. The dashboard is the quickest
 place to see the numbered results.
 
-The responsive pass covers every implemented UI page: Scope test map, Dashboard,
+The responsive pass covers every implemented UI page: Dashboard,
 Control centre, Nominations (list/view/edit), Sessions, Venues, Check-in, Face
 enrolment, Branding, Features, Plugins, Costs, Reports, Content repository,
 Migration, External integrations and Rollout. All use the same fixed rail, wide

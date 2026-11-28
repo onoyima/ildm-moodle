@@ -35,40 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $lifetime = (int)($_POST['tokenlifetime'] ?? 900);
     set_config('proctor_token_lifetime', max(60, min(86400, $lifetime)), 'local_ildm');
 
-    $settings = isset($_POST['quiz']) && is_array($_POST['quiz']) ? $_POST['quiz'] : [];
-    foreach ($settings as $cmid => $values) {
-        $cmid = (int)$cmid;
-        if (!$cmid || !is_array($values)) {
-            continue;
-        }
-        $face = !empty($values['faceenabled']) ? 1 : 0;
-        $geofence = !empty($values['geofenceenabled']) ? 1 : 0;
-        $venueid = (int)($values['venueid'] ?? 0);
-
-        if (!$face && !$geofence) {
-            $DB->delete_records('ildm_quiz_proctor', ['cmid' => $cmid]);
-            continue;
-        }
-        $now = time();
-        $config = helper::proctor_config($cmid);
-        $record = (object)[
-            'cmid' => $cmid,
-            'courseid' => (int)$DB->get_field('course_modules', 'course', ['id' => $cmid]),
-            'faceenabled' => $face,
-            'geofenceenabled' => $geofence,
-            'venueid' => $venueid,
-            'timemodified' => $now,
-            'usermodified' => (int)$USER->id,
-        ];
-        if ($config) {
-            $record->id = $config->id;
-            $DB->update_record('ildm_quiz_proctor', $record);
-        } else {
-            $record->createdby = (int)$USER->id;
-            $record->timecreated = $now;
-            $DB->insert_record('ildm_quiz_proctor', $record);
-        }
-    }
+    // Per-quiz checks are now set in each quiz's own settings form (ILDM identity checks).
 
     $unlocks = isset($_POST['unlockuser']) && is_array($_POST['unlockuser']) ? $_POST['unlockuser'] : [];
     foreach ($users as $user) {
@@ -81,6 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 \local_ildm\ui::header();
 echo '<p>' . s(get_string('proctoringdesc', 'local_ildm')) . '</p>';
+echo '<div class="alert alert-info">' . s(get_string('proctoringperquiz', 'local_ildm')) . '</div>';
 echo '<form method="post" action="' . s($url->out()) . '">';
 echo '<input type="hidden" name="sesskey" value="' . s(sesskey()) . '">';
 
@@ -104,17 +72,12 @@ if (!$quizzes) {
         echo '<tr>';
         echo '<td><strong>' . s($item->quiz->name) . '</strong></td>';
         echo '<td>' . s(helper::course_name((int)$item->quiz->course)) . '</td>';
-        echo '<td><input type="checkbox" class="form-check-input" name="quiz[' . $cmid . '][faceenabled]"' .
-            ($face ? ' checked' : '') . ' aria-label="' . s(get_string('faceverification', 'local_ildm')) . '"></td>';
-        echo '<td><input type="checkbox" class="form-check-input" name="quiz[' . $cmid . '][geofenceenabled]"' .
-            ($geofence ? ' checked' : '') . ' aria-label="' . s(get_string('locationverification', 'local_ildm')) . '"></td>';
-        echo '<td><select class="form-select" name="quiz[' . $cmid . '][venueid]">';
-        echo '<option value="0">' . s(get_string('none', 'local_ildm')) . '</option>';
-        foreach ($venues as $venue) {
-            echo '<option value="' . $venue->id . '"' . ($venueid === (int)$venue->id ? ' selected' : '') . '>' .
-                s($venue->name) . '</option>';
-        }
-        echo '</select></td>';
+        $venuename = ($geofence && isset($venues[$venueid])) ? $venues[$venueid]->name : '-';
+        $editurl = new moodle_url('/course/modedit.php', ['update' => $cmid, 'return' => 1]);
+        echo '<td>' . s(get_string($face ? 'yes' : 'no')) . '</td>';
+        echo '<td>' . s(get_string($geofence ? 'yes' : 'no')) . '</td>';
+        echo '<td>' . s($venuename) . ' <a class="ms-2" href="' . s($editurl->out(false)) . '">' .
+            s(get_string('editquizchecks', 'local_ildm')) . '</a></td>';
         echo '</tr>';
     }
     echo '</tbody></table></div>';

@@ -4,9 +4,11 @@ These notes record the server-specific changes made to the upstream repo.
 
 ## What was changed from the repo defaults
 
-1. `web` service no longer publishes `${HTTP_PORT}:80`. Host port **8080 is already
-   in use** by another Apache/PHP application on this server. The Caddy proxy
-   reaches Moodle internally as `web:80`.
+1. `web` service does not use `${HTTP_PORT}`. Host port **8080 is already in use**
+   by another Apache/PHP application on this server. For the current test
+   deployment, `web` publishes **8081:80** (see `TEST-DEPLOY.md`). For the later
+   HTTPS-only deployment, comment out that `ports:` entry in `docker-compose.yml`;
+   the Caddy proxy reaches Moodle internally as `web:80`.
 2. `proxy` service publishes **only 443**, not 80. Host port **80 is already in
    use** by the existing Moodle/exam-portal Apache. Caddy obtains the certificate
    with the TLS-ALPN-01 challenge on 443.
@@ -14,7 +16,7 @@ These notes record the server-specific changes made to the upstream repo.
    placeholder values that **must be replaced** before first start.
 
 Nothing here uses `10.10.0.105`, port 80, port 8080, host MySQL 3306, or
-`/var/moodledata`. The existing Moodle and exam portals are untouched.
+`/var/moodledata`. The test deployment uses host port 8081 only. The existing Moodle and exam portals are untouched.
 
 ## Before starting
 
@@ -55,4 +57,6 @@ You need sudo for Docker because your user is not in the `docker` group.
 - Face verification is the bundled Python service at `http://face:8000/verify`.
   It is called server-side by Moodle, so there is no browser mixed-content issue.
 - The `cron` service runs Moodle scheduled tasks every 60 seconds.
-- No contributed Moodle plugins are bundled; see `docs/PLUGINS.md` if needed.
+- Four contributed plugins are bundled and built into the image: `mod_customcert`,
+  `mod_attendance`, `mod_checkin` and `block_configurable_reports`. Their source
+  archives are in `plugins/`; see `docs/PLUGINS.md`.

@@ -66,6 +66,6 @@ capture_ui::render($url, [
     'submitlabel' => helper::capture_string('loginfaceverify'),
     'cancelurl' => new moodle_url($return),
     'intro' => helper::capture_string('loginfacedesc'),
-    'status' => helper::capture_string('facecapturestartprompt'),
+    'status' => '',
 ]);
 \local_ildm\ui::footer();

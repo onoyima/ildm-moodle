@@ -29,11 +29,14 @@ if (helper::enabled('faceprofile')) {
     }
 }
 
+$geofenceenabled = !empty($config->geofenceenabled);
 $venue = null;
-if (!empty($config->geofenceenabled) && !empty($config->venueid)) {
-    $venue = $DB->get_record('ildm_venue', ['id' => $config->venueid, 'enabled' => 1]);
+if ($geofenceenabled) {
+    $venue = empty($config->venueid) ? false :
+        $DB->get_record('ildm_venue', ['id' => $config->venueid, 'enabled' => 1]);
     if (!$venue) {
-        throw new moodle_exception('venuerequired', 'local_ildm');
+        // Location check is on but no usable venue is set: say so instead of failing every attempt.
+        throw new moodle_exception('proctorvenuenotset', 'local_ildm', $quizview);
     }
 }
 
@@ -49,25 +52,26 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         throw new moodle_exception('quiznotfound', 'local_ildm');
     }
 
-    $latitude = (float)optional_param('latitude', 0, PARAM_RAW);
-    $longitude = (float)optional_param('longitude', 0, PARAM_RAW);
-    $accuracy = (float)optional_param('accuracy', 0, PARAM_RAW);
-    $maxaccuracy = (float)helper::config('maxlocationaccuracy', 100);
-
-    if ($latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
-        $errors[] = helper::capture_string('invalidcoords');
-    }
-    if ($accuracy <= 0 || $accuracy > $maxaccuracy) {
-        $errors[] = helper::capture_string('locationaccuracyfailed') .
-            ' (' . number_format($accuracy, 0) . ' m reported).';
-    }
-    if (!empty($config->geofenceenabled) && !optional_param('venueid', 0, PARAM_INT)) {
-        $errors[] = helper::capture_string('venuerequired');
-    }
-
+    $latitude = 0.0;
+    $longitude = 0.0;
     $distance = 0.0;
     $inside = true;
-    if ($venue) {
+    if ($geofenceenabled) {
+        $latitude = (float)optional_param('latitude', 0, PARAM_RAW);
+        $longitude = (float)optional_param('longitude', 0, PARAM_RAW);
+        $accuracy = (float)optional_param('accuracy', 0, PARAM_RAW);
+        $maxaccuracy = (float)helper::config('maxlocationaccuracy', 100);
+
+        if ($latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
+            $errors[] = helper::capture_string('invalidcoords');
+        }
+        if ($accuracy <= 0 || $accuracy > $maxaccuracy) {
+            $errors[] = helper::capture_string('locationaccuracyfailed') .
+                ' (' . number_format($accuracy, 0) . ' m reported).';
+        }
+    }
+
+    if ($venue && !$errors) {
         $distance = helper::distance_km($latitude, $longitude,
             (float)$venue->latitude, (float)$venue->longitude);
         $inside = ($distance * 1000) <= (int)$venue->radius;
@@ -162,13 +166,12 @@ capture_ui::render($gateurl, [
     'cmid' => $cmid,
     'steps' => $faceenabled ? helper::face_capture_steps() : [],
     'faceenabled' => $faceenabled,
-    'geolocation' => true,
+    'geolocation' => $geofenceenabled,
     'maxaccuracy' => (int)helper::config('maxlocationaccuracy', 100),
     'submitlabel' => helper::capture_string('verifyandstart'),
     'cancelurl' => $quizview,
     'venue' => $venue,
-    'intro' => helper::capture_string('quizgatedesc'),
-    'status' => $faceenabled ? helper::capture_string('facecapturestartprompt') :
-        'Capture your location, then submit to start your quiz.',
+    'intro' => get_string($geofenceenabled ? 'quizgatedesc' : 'quizgatedescfaceonly', 'local_ildm'),
+    'status' => '',
 ]);
 \local_ildm\ui::footer();

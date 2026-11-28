@@ -8,6 +8,8 @@ $url = new moodle_url('/local/ildm/dashboard.php');
 helper::setup_page(get_string('dashboard', 'local_ildm'), $url, 'local/ildm:view');
 
 $DB = $GLOBALS['DB'];
+// Budget and cost figures are for L&D managers only.
+$canmanage = has_capability('local/ildm:manage', context_system::instance());
 $nominations = $DB->count_records('ildm_nomination');
 $pending = $DB->count_records('ildm_nomination', ['status' => 'pending']);
 $approved = $DB->count_records('ildm_nomination', ['status' => 'approved']);
@@ -23,13 +25,17 @@ $faces = $DB->count_records('ildm_checkin', ['facestatus' => 'verified']);
 $cards = [
     [get_string('nomination', 'local_ildm'), $nominations, get_string('pendingnominations', 'local_ildm'), $pending],
     [get_string('approvednominations', 'local_ildm'), $approved, get_string('rejectednominations', 'local_ildm'), $rejected],
-    [get_string('totalnominationcost', 'local_ildm'), helper::format_money($nominationcost),
-        get_string('totalbudget', 'local_ildm'), helper::format_money($budget)],
-    [get_string('totalspent', 'local_ildm'), helper::format_money($spent),
-        get_string('remaining', 'local_ildm'), helper::format_money($budget - $spent)],
     [get_string('venuescount', 'local_ildm'), $venues, get_string('checkins', 'local_ildm'), $checkins],
     [get_string('verified', 'local_ildm'), $verified, get_string('geospatialfacial', 'local_ildm'), $faces],
 ];
+if ($canmanage) {
+    array_splice($cards, 2, 0, [
+        [get_string('totalnominationcost', 'local_ildm'), helper::format_money($nominationcost),
+            get_string('totalbudget', 'local_ildm'), helper::format_money($budget)],
+        [get_string('totalspent', 'local_ildm'), helper::format_money($spent),
+            get_string('remaining', 'local_ildm'), helper::format_money($budget - $spent)],
+    ]);
+}
 
 \local_ildm\ui::header();
 echo '<p>' . s(get_string('dashboarddesc', 'local_ildm')) . '</p>';
@@ -51,7 +57,7 @@ echo '<div class="progress mb-3"><div class="progress-bar bg-success" style="wid
 echo '<p>' . s(get_string('verified', 'local_ildm')) . ': ' . s($attendance) . '%</p>';
 echo '<div class="progress mb-3"><div class="progress-bar bg-primary" style="width:' . $attendance . '%"></div></div>';
 
-$rows = $DB->get_records_sql('SELECT category, financialyear, SUM(budget) AS budget, SUM(spent) AS spent
+$rows = !$canmanage ? [] : $DB->get_records_sql('SELECT category, financialyear, SUM(budget) AS budget, SUM(spent) AS spent
     FROM {ildm_budget} GROUP BY category, financialyear ORDER BY financialyear DESC, category');
 if ($rows) {
     echo '<h3>' . s(get_string('budget', 'local_ildm')) . '</h3>';

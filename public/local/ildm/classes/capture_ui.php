@@ -57,7 +57,7 @@ class capture_ui {
             echo '<section class="ildm-capture-card ildm-capture-instructions">';
             echo '<header class="ildm-capture-header">';
             echo '<span class="ildm-capture-kicker">' . s(helper::capture_string('facecaptureguide')) . '</span>';
-            echo '<h2>' . s(helper::capture_string('facecaptureguidedesc')) . '</h2>';
+            echo '<h2>' . s(get_string('facecaptureguidetitle', 'local_ildm', count($steps))) . '</h2>';
             echo '</header>';
 
             echo '<ol class="ildm-pose-list">';
@@ -73,11 +73,6 @@ class capture_ui {
             }
             echo '</ol>';
 
-            echo '<div class="ildm-capture-note">';
-            echo '<span class="ildm-note-icon" aria-hidden="true">&#128161;</span>';
-            echo '<div><strong>Before you start</strong>';
-            echo '<p>Use a bright, evenly lit place. Keep your face clear and uncovered, and follow each pose in order.</p>';
-            echo '</div></div>';
             echo '</section>';
         }
 
@@ -85,7 +80,7 @@ class capture_ui {
         echo '<header class="ildm-capture-header">';
         echo '<span class="ildm-capture-kicker">' .
             s($faceenabled ? helper::capture_string('facelivepreview') : helper::capture_string('venue')) . '</span>';
-        echo '<h2>' . s($faceenabled ? 'Camera and captured poses' : 'Venue and location check') . '</h2>';
+        echo '<h2>' . s(get_string($faceenabled ? 'capturestageface' : 'capturestagelocation', 'local_ildm')) . '</h2>';
         echo '</header>';
 
         if ($venue) {
@@ -94,7 +89,7 @@ class capture_ui {
             echo '<span><strong>' . s($venue->name) . '</strong> — ' .
                 s(number_format((float)$venue->latitude, 6)) . ', ' .
                 s(number_format((float)$venue->longitude, 6)) . ' — ' .
-                (int)$venue->radius . ' m radius</span>';
+                s(get_string('venueradiusm', 'local_ildm', (int)$venue->radius)) . '</span>';
             echo '</div>';
         }
 
@@ -106,7 +101,7 @@ class capture_ui {
         } else if ($geolocation) {
             echo '<div id="ildm-face-step" class="ildm-step-prompt" aria-live="polite">';
             echo '<span class="ildm-step-dot" aria-hidden="true"></span>';
-            echo '<span>Capture your location, then submit to start your quiz.</span>';
+            echo '<span>' . s(get_string('quizgatelocationprompt', 'local_ildm')) . '</span>';
             echo '</div>';
         }
 
@@ -118,29 +113,32 @@ class capture_ui {
                 s(helper::capture_string('facelivepreview')) . '"></video>';
             echo '<div id="ildm-video-placeholder" class="ildm-video-placeholder">';
             echo '<span class="ildm-camera-icon" aria-hidden="true">&#128247;</span>';
-            echo '<strong>Live camera preview</strong>';
-            echo '<span>Your camera image appears here after you start the capture.</span>';
+            echo '<strong>' . s(helper::capture_string('facelivepreview')) . '</strong>';
+            echo '<span>' . s(get_string('facelivepreviewhint', 'local_ildm')) . '</span>';
             echo '</div>';
             echo '</div>';
         }
 
         echo '<div class="ildm-thumb-panel">';
         echo '<div class="ildm-thumb-heading"><span>' .
-            s($faceenabled ? 'Captured poses' : 'Location') . '</span>';
+            s(get_string($faceenabled ? 'capturedposes' : 'capturedlocation', 'local_ildm')) . '</span>';
         if ($faceenabled) {
             echo '<span id="ildm-thumb-count">0 / ' . count($steps) . '</span>';
         }
         echo '</div>';
         echo '<div id="ildm-face-thumbs" class="ildm-face-thumbs">';
         echo '<p class="ildm-preview-empty">' .
-            s($faceenabled ? helper::capture_string('facecapturethumbsempty') : 'Location has not been captured yet.') .
+            s($faceenabled ? helper::capture_string('facecapturethumbsempty') :
+                get_string('locationnotcaptured', 'local_ildm')) .
             '</p>';
         echo '</div>';
         echo '</div>';
         echo '</div>';
 
-        echo '<div id="ildm-face-status" class="ildm-capture-status is-info" role="status" aria-live="polite">' .
-            s($status) . '</div>';
+        // The step prompt above already tells people what to do first, so the status box
+        // stays hidden until there is a result or error to report.
+        echo '<div id="ildm-face-status" class="ildm-capture-status is-info" role="status" aria-live="polite"' .
+            ($status === '' ? ' hidden' : '') . '>' . s($status) . '</div>';
 
         echo '<div class="ildm-capture-actions">';
         echo '<button type="button" id="ildm-face-capture" class="btn btn-primary ildm-capture-button" ' .

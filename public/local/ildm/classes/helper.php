@@ -382,6 +382,119 @@ class helper {
         return !$row || (int)$row->locked === 1;
     }
 
+    /**
+     * Create, update or remove a quiz's identity-check settings.
+     */
+    public static function save_proctor_config(int $cmid, int $courseid, bool $face, bool $geofence, int $venueid): void {
+        global $DB, $USER;
+        if (!$cmid) {
+            return;
+        }
+        $config = self::proctor_config($cmid);
+        if (!$face && !$geofence) {
+            if ($config) {
+                $DB->delete_records('ildm_quiz_proctor', ['cmid' => $cmid]);
+            }
+            return;
+        }
+        $now = time();
+        $record = (object)[
+            'cmid' => $cmid,
+            'courseid' => $courseid,
+            'faceenabled' => $face ? 1 : 0,
+            'geofenceenabled' => $geofence ? 1 : 0,
+            'venueid' => $geofence ? $venueid : 0,
+            'timemodified' => $now,
+            'usermodified' => (int)$USER->id,
+        ];
+        if ($config) {
+            $record->id = $config->id;
+            $DB->update_record('ildm_quiz_proctor', $record);
+        } else {
+            $record->createdby = (int)$USER->id;
+            $record->timecreated = $now;
+            $DB->insert_record('ildm_quiz_proctor', $record);
+        }
+    }
+
+    /**
+     * Scheduled sessions open for check-in right now that this person may attend
+     * (enrolled in the session's course, or the session has no course).
+     *
+     * @return \stdClass[] keyed by session id
+     */
+    public static function open_sessions(int $userid): array {
+        global $DB;
+        $now = time();
+        $early = max(0, (int)self::config('checkin_early_minutes', 30)) * 60;
+        $sessions = $DB->get_records_select('ildm_session',
+            "status <> 'cancelled' AND venueid > 0 AND starttime <= :start AND endtime >= :now",
+            ['start' => $now + $early, 'now' => $now], 'starttime');
+        $open = [];
+        foreach ($sessions as $session) {
+            if ($session->courseid) {
+                $course = $DB->get_record('course', ['id' => $session->courseid], 'id');
+                if (!$course || !is_enrolled(\context_course::instance($course->id), $userid, '', true)) {
+                    continue;
+                }
+            }
+            $open[$session->id] = $session;
+        }
+        return $open;
+    }
+
+    /** File options for training materials in the content library. */
+    public static function content_file_options(): array {
+        return ['subdirs' => 0, 'maxfiles' => 20, 'maxbytes' => 0, 'accepted_types' => '*'];
+    }
+
+    /** True when the current user raised the nomination or is its nominee. */
+    public static function is_own_nomination(\stdClass $record): bool {
+        global $USER;
+        return (int)$record->userid === (int)$USER->id || (int)$record->nomineeid === (int)$USER->id;
+    }
+
+    /**
+     * Copy the verified ILDM reference photo into the user's Moodle profile picture,
+     * so the picture shown across Moodle is the one the face lock protects.
+     */
+    public static function sync_profile_picture(int $userid, string $binary): bool {
+        global $CFG, $DB;
+        if ($binary === '') {
+            return false;
+        }
+        require_once($CFG->libdir . '/gdlib.php');
+        $tmp = make_request_directory() . '/ildm_face_' . $userid . '.jpg';
+        file_put_contents($tmp, $binary);
+        $picture = process_new_icon(\context_user::instance($userid), 'user', 'icon', 0, $tmp);
+        @unlink($tmp);
+        if (!$picture) {
+            return false;
+        }
+        $DB->set_field('user', 'picture', $picture, ['id' => $userid]);
+        return true;
+    }
+
+    /**
+     * While face profiles are on, users must not change their Moodle profile picture
+     * themselves (profile edit page or web service), otherwise the ILDM lock is pointless.
+     * Moodle's own "disableuserimages" setting does exactly that; the previous value is
+     * remembered and restored when face profiles are turned off.
+     */
+    public static function apply_picture_lock(bool $faceprofileenabled): void {
+        global $CFG;
+        $previous = get_config('local_ildm', 'prev_disableuserimages');
+        if ($faceprofileenabled) {
+            if ($previous === false) {
+                set_config('prev_disableuserimages', empty($CFG->disableuserimages) ? 0 : 1, 'local_ildm');
+            }
+            set_config('disableuserimages', 1);
+        } else if ($previous !== false) {
+            set_config('disableuserimages', (int)$previous);
+            unset_config('prev_disableuserimages', 'local_ildm');
+        }
+    }
+
     /** Persist a per-user profile image lock. */
     public static function set_profile_lock(int $userid, bool $locked, int $unlockedby = 0): void {
         global $DB;
@@ -418,6 +531,22 @@ class helper {
     }
 
     /** Record a successful verification for this quiz in the current session. */
+    /** True once this session has passed the gate for this quiz attempt. */
+    public static function proctor_attempt_verified(int $attemptid): bool {
+        global $SESSION;
+        $attempts = $SESSION->ildm_proctor_attempts ?? [];
+        return is_array($attempts) && !empty($attempts[$attemptid]);
+    }
+
+    /** Remember that an attempt was opened with a valid verification, so it is not re-checked mid-quiz. */
+    public static function mark_proctor_attempt(int $attemptid): void {
+        global $SESSION;
+        if (!isset($SESSION->ildm_proctor_attempts) || !is_array($SESSION->ildm_proctor_attempts)) {
+            $SESSION->ildm_proctor_attempts = [];
+        }
+        $SESSION->ildm_proctor_attempts[$attemptid] = time();
+    }
+
     public static function mark_proctor_token(int $cmid): void {
         global $SESSION;
         if (!isset($SESSION->ildm_proctor) || !is_array($SESSION->ildm_proctor)) {

@@ -8,7 +8,14 @@ $url = new moodle_url('/local/ildm/nominations.php');
 helper::setup_page(get_string('nominations', 'local_ildm'), $url, 'local/ildm:view');
 
 $canapprove = has_capability('local/ildm:approve', context_system::instance());
-$records = $GLOBALS['DB']->get_records('ildm_nomination', null, 'timecreated DESC', '*', 0, 200);
+$canseeall = $canapprove || has_capability('local/ildm:manage', context_system::instance());
+if ($canseeall) {
+    $records = $GLOBALS['DB']->get_records('ildm_nomination', null, 'timecreated DESC', '*', 0, 200);
+} else {
+    // Ordinary users only see nominations they made or that name them.
+    $records = $GLOBALS['DB']->get_records_select('ildm_nomination', 'userid = :u1 OR nomineeid = :u2',
+        ['u1' => $USER->id, 'u2' => $USER->id], 'timecreated DESC', '*', 0, 200);
+}
 
 \local_ildm\ui::header();
 echo '<p>' . s(get_string('nominationsdesc', 'local_ildm')) . '</p>';
@@ -36,7 +43,7 @@ if (!$records) {
         echo '<td>' . helper::status_badge($record->status) . '</td>';
         echo '<td><a href="' . s((new moodle_url('/local/ildm/nomination_view.php', ['id' => $record->id]))->out()) . '">' .
             s(get_string('viewnomination', 'local_ildm')) . '</a>';
-        if ($canapprove && $record->status === 'pending') {
+        if ($canapprove && $record->status === 'pending' && !helper::is_own_nomination($record)) {
             echo ' | <a href="' . s((new moodle_url('/local/ildm/nomination_view.php',
                 ['id' => $record->id, 'decide' => 1]))->out()) . '">' . s(get_string('approve_nomination', 'local_ildm')) . '</a>';
         }

@@ -87,16 +87,11 @@ rail. The rail is 280px wide, fixed to the extreme left and open by default.
 Click `☰` to collapse it to a 76px icon rail. Below 992px it becomes a
 horizontal navigation bar.
 
-## 4. Start here: Scope test map
+## 4. Start here: Dashboard
 
-Open **ILDM → Scope test map**. It shows:
-
-- what is implemented, partial or not implemented;
-- how many demo records exist;
-- the exact page and action to test;
-- current counts for proctored quizzes and saved profile images.
-
-Always start a test pass there.
+Open **ILDM → Reporting dashboard**. It shows live counts for nominations,
+venues, check-ins and verified attendance (managers also see budget figures).
+Start a test pass there, then use the page-by-page guide below.
 
 ## 5. Page-by-page guide
 
@@ -104,11 +99,11 @@ Always start a test pass there.
 | --- | --- |
 | Dashboard | Confirm live counts. Approve a nomination or add a check-in, then reload. |
 | Control centre | Jump to major ILDM areas. This is the ILDM home page. |
-| Scope test map | Verify every implemented area and its demo data. |
 | Nominations | Approve or reject a pending demo nomination; the badge changes. |
 | Sessions | Edit a session and confirm the Moodle calendar event is created/updated. |
 | Venues | Edit venue latitude, longitude and radius. These drive check-in and quiz venue gates. |
-| Check-in | Choose a venue, click **Capture**, allow location and camera, then submit. |
+| Check-in | Pick an open session you are enrolled in, stand inside its venue, complete the live face check, then record attendance. |
+| Learning library | Any staff member can search and open training materials, linked courses and attached files. |
 | Face enrolment | Compare with the passport-style sample, preview your JPG/PNG, then save and see the first-upload lock. |
 | Quiz proctoring | Select quizzes, require face/venue checks, set token lifetime, and unlock profile images. |
 | Branding | Change tagline/colours, save, reload, then restore demo colours. |
@@ -116,9 +111,10 @@ Always start a test pass there.
 | Plugins | Review the readiness catalogue. |
 | Costs | Edit a budget line and verify totals. |
 | Reports | Run a demo report, then export CSV. |
-| Content repository | Add/edit a link-based inventory item. |
-| Migration | Open the demo CSV mapping, then upload a CSV to import. |
-| External integrations | Configure REST/OAuth2 connectors. Demo rows are disabled. |
+| Content repository | Managers add/edit library items: title, category, type, course, link and uploaded files. |
+| Migration | Upload a CSV, map its columns, then import into Moodle users, courses, enrolments, appraisals, library items or ILDM tables. |
+| External integrations | Configure REST/OAuth2 connectors. HCM creates/updates users, PMS stores appraisals. Demo rows are disabled. |
+| Training and performance | Managers compare each person's latest appraisal with their verified attendance, approved nominations, completions and certificates. |
 | Rollout | Add training items and support tickets. |
 
 The installed contributed plugins now show **Installed** on **ILDM → Plugins**:
@@ -219,28 +215,23 @@ a real front-facing photograph when you want a successful face match.
 Only quizzes selected by an administrator in this ILDM project are gated.
 Nothing is implemented in or sent to `exam.local` or any external CBT portal.
 
-### 9.1 Create a quiz
+### 9.1 Set the checks on the quiz itself
 
-1. Log in as `admin`.
-2. Open the `ILDMDEMO` course.
-3. Turn editing on, choose **Add an activity or resource → Quiz**, and save it.
-4. Return to **ILDM → Quiz proctoring**. The quiz appears in the table.
+1. Open the course, turn editing on and add or edit a **Quiz**.
+2. In the quiz settings, open **ILDM identity checks**.
+3. Tick **Require face verification** and/or **Require venue verification**.
+   When the venue check is on, choose the **Allowed venue** (Moodle will not
+   save the quiz without one).
+4. Save. Leave both unticked for a normal quiz.
 
-### 9.2 Configure the quiz
+**ILDM → Quiz proctoring** lists every quiz with its checks and an **Edit in
+quiz settings** link, and is where you manage profile photo locks.
 
-On **Quiz proctoring**, for each quiz:
+### 9.2 Timing
 
-- tick **Require face verification** to compare six posed webcam captures with
-  the user's saved profile image before the quiz opens;
-- tick **Require venue verification** to enforce the selected venue radius;
-- select the **Allowed venue** from the active venues configured under
-  **Venues**;
-- set **Verification lifetime in seconds** (minimum 60, default 900). This is
-  how long a successful gate remains valid for that quiz in the same session;
-- click **Save changes**.
-
-Unticking both checkboxes for a quiz removes its proctoring row. Leaving a
-checkbox on without a venue is rejected by the gate with a clear message.
+A learner passes the checks when they start an attempt. They are not checked
+again during that attempt. **Verification lifetime in seconds** (default 900)
+only limits how long after passing they can start the attempt.
 
 ### 9.3 What a learner sees
 
@@ -339,8 +330,16 @@ paths, field mapping and cron sync.
 6. Set **HTTP method**, usually `GET`.
 7. Set **Additional headers JSON**, for example `["Accept: application/json"]`.
 8. Set **Records path** (for example `items`), **External ID path** (for example
-   `workerId`) and **Field map JSON**, for example
-   `{"username":"personNumber","email":"workEmail"}`.
+   `workerId`) and **Field map JSON**. Keys are ILDM/Moodle fields, values are
+   paths in each external record, for example
+   `{"username":"personNumber","idnumber":"personNumber","email":"workEmail","firstname":"names.firstName","lastname":"names.lastName","department":"assignment.departmentName"}`.
+   - **HCM** records create or update Moodle users (matched by idnumber, then
+     username, then email). New users must change their password at first login.
+   - **PMS** records are stored as appraisals. Map `username`/`idnumber`/`email`
+     plus `period`, `rating`, `score`, `objectives`, `reviewer`.
+   - **Content** records become learning library items (`title`, `url`,
+     `category`, `type`, `tags`, `course`).
+   Each record's status shows **applied**, **stored** or **error** with a reason.
 9. Tick **Enabled**, save, then click **Run** or wait for cron.
 10. Check `lastsync` and `lasterror`.
 
@@ -352,8 +351,12 @@ but **Run** will fail until you enter real tenant details.
 
 - **Reports** run against ILDM tables using saved JSON filters.
 - **CSV export** downloads the current report result.
-- **Migration** imports a CSV using a saved mapping; the demo targets
-  `ildm_nomination`.
+- **Migration** imports a CSV using a saved column mapping. Targets:
+  `moodle_user`, `moodle_course` (category by id, idnumber or name; created if
+  missing), `moodle_enrolment` (user + course short name + role, default
+  student), `appraisal`, `content`, and the ILDM tables. Imported historic
+  check-ins are marked **imported**, never verified.
+- **Training and performance** links training activity to appraisal scores.
 - The dashboard recalculates live from the database.
 
 ## 14. Responsive design checks
@@ -405,40 +408,23 @@ Then press `Ctrl+F5`.
 
 ## 16. Scope reality
 
-Implemented and testable in this build:
+Against the 12 items in the ILDM scope document:
 
-- ILDM theme, branding and features;
-- nominations and approvals;
-- sessions and Moodle calendar events;
-- venues, geofenced check-in and distance calculation;
-- required profile-image enrolment with first-upload lock;
-- login identity face check;
-- admin-selected per-quiz face and venue gates;
-- sample profile image downloads;
-- budget/cost tracking;
-- dashboard and saved reports with CSV;
-- content inventory and CSV migration;
-- configurable REST integrations with Bearer/OAuth2;
-- training and support registers;
-- installed `mod_customcert`, `mod_attendance`, `mod_checkin` and
-  `block_configurable_reports` plugins;
-- scope test map.
+1. System selection/configuration: Moodle 5.3 + ILDM plugin, theme, branding, features.
+2. Nomination and approval workflow: staff see their own; approvers cannot decide their own.
+3. Scheduling and delivery tracking: sessions with calendar events; attendance tied to sessions.
+4. Geospatial-facial recognition: session check-in and quiz gates need venue radius plus live multi-pose face match.
+5. Content repository: managed library with uploaded files, searchable by all staff.
+6. Budget and cost tracking: budgets, spend, nomination costs (managers only).
+7. Reporting and analytics: dashboard, saved reports with CSV, configurable reports, training vs performance.
+8. Data migration: CSV into Moodle users, courses, enrolments, appraisals, library and ILDM tables.
+9. User training and rollout: rollout and training registers, this guide.
+10. Post-implementation support: support ticket register.
+11. Modifications for user departments: features toggles and branding.
+12. Oracle HCM and PMS integration: REST/OAuth2 connector that creates users and stores appraisals.
 
-Partial:
+Certificates come from `mod_customcert` (use its automatic issue settings).
 
-- continuous course-content geofencing is not implemented; venue checks apply
-  to selected quizzes;
-- synthetic sample images test the upload flow but are unreliable for real face
-  matching;
-- Oracle HCM/PMS sync needs your tenant URL, credentials and field map;
-- content is a link inventory, not a full learning content library;
-- rollout is an admin register, not a full workflow engine;
-- certificate activities can be created manually, but ILDM does not auto-issue
-  them yet.
-
-Not implemented:
-
-- ILDM-driven automatic certificate issuance;
-- local on-device face detection;
-- a certified, pre-mapped Oracle HCM/PMS data warehouse integration;
-- any changes outside this isolated ILDM Docker project.
+Still depends on your environment: real Oracle tenant URLs, credentials and the
+field map; a real front-facing reference photo for each person; HTTPS for
+geolocation from other machines.

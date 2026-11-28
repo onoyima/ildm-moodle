@@ -49,6 +49,7 @@
             return;
         }
         status.textContent = message;
+        status.hidden = message === '';
         status.classList.remove('is-info', 'is-error', 'is-success');
         status.classList.add(state === 'error' ? 'is-error' : (state === 'success' ? 'is-success' : 'is-info'));
     }
