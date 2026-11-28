@@ -5,6 +5,18 @@ function local_ildm_pluginfile($course, $cm, $context, $filearea, $args, $forced
     global $USER;
 
     require_login();
+    if ($filearea === 'content' && $context->contextlevel === CONTEXT_SYSTEM) {
+        // Training materials in the content library: readable by everyone with ILDM access.
+        require_capability('local/ildm:view', $context);
+        $itemid = (int)array_shift($args);
+        $filename = clean_param(array_pop($args), PARAM_FILE);
+        $file = get_file_storage()->get_file($context->id, 'local_ildm', 'content', $itemid, '/', $filename);
+        if (!$file || $file->is_directory()) {
+            send_file_not_found();
+        }
+        send_stored_file($file, 0, 0, $forcedownload, $options);
+        return true;
+    }
     if ($filearea !== 'selfie' || $context->contextlevel !== CONTEXT_USER) {
         send_file_not_found();
     }

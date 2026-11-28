@@ -35,6 +35,8 @@ class content_form extends \moodleform {
         $mform->setType('url', PARAM_URL);
         $mform->addElement('text', 'tags', get_string('contenttags', 'local_ildm'), ['size' => 60]);
         $mform->setType('tags', PARAM_TEXT);
+        $mform->addElement('filemanager', 'files_filemanager', get_string('contentfiles', 'local_ildm'), null,
+            \local_ildm\helper::content_file_options());
         $this->add_action_buttons();
     }
 }

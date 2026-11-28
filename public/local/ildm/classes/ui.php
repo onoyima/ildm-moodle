@@ -27,6 +27,7 @@ class ui {
                 ['sessions.php', 'sessions', 'local/ildm:manage', null],
                 ['venues.php', 'venues', 'local/ildm:manage', 'checkin'],
                 ['checkin.php', 'checkin', 'local/ildm:view', 'checkin'],
+                ['library.php', 'library', 'local/ildm:view', null],
                 ['face.php', 'faceenrolment', 'local/ildm:view', null],
             ],
             'navadministration' => [
@@ -36,6 +37,7 @@ class ui {
                 ['plugins.php', 'plugins', 'local/ildm:manage', null],
                 ['costs.php', 'costs', 'local/ildm:manage', 'costs'],
                 ['reports.php', 'reports', 'local/ildm:manage', null],
+                ['performance.php', 'performance', 'local/ildm:manage', null],
                 ['content.php', 'contentrepositorypage', 'local/ildm:manage', null],
                 ['migration.php', 'migration', 'local/ildm:manage', null],
                 ['integrations.php', 'integrations', 'local/ildm:manage', null],

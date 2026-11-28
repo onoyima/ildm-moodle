@@ -66,7 +66,7 @@ $runimport = optional_param('import', 0, PARAM_INT);
 
 if ($migration && $runimport && confirm_sesskey()) {
     $mapping = dynamic::decode_json($migration->mapping, []);
-    $targetfields = dynamic::fields($migration->targettable);
+    $targetfields = dynamic::migration_fields($migration->targettable);
     $file = null;
     foreach ($fs->get_area_files($context->id, 'local_ildm', 'migration', $migration->id, 'itemid', false) as $candidate) {
         if (!$candidate->is_directory()) {
@@ -78,7 +78,24 @@ if ($migration && $runimport && confirm_sesskey()) {
     $processed = 0;
     $importErrors = [];
     array_shift($rows);
+    $synctarget = \local_ildm\sync::is_target($migration->targettable);
     foreach ($rows as $index => $row) {
+        if ($synctarget) {
+            // Moodle users, courses, enrolments, appraisals: create or update real records.
+            $fields = [];
+            foreach ($mapping as $columnindex => $targetfield) {
+                if (in_array($targetfield, $targetfields, true)) {
+                    $fields[$targetfield] = (string)($row[$columnindex] ?? '');
+                }
+            }
+            try {
+                \local_ildm\sync::apply($migration->targettable, $fields);
+                $processed++;
+            } catch (Throwable $e) {
+                $importErrors[] = 'Row ' . ($index + 2) . ': ' . $e->getMessage();
+            }
+            continue;
+        }
         $record = new stdClass();
         foreach ($mapping as $columnindex => $targetfield) {
             if (!in_array($targetfield, $targetfields, true)) {
@@ -91,6 +108,11 @@ if ($migration && $runimport && confirm_sesskey()) {
                 $value = (float)$value;
             }
             $record->{$targetfield} = $value;
+        }
+        if ($migration->targettable === 'ildm_checkin') {
+            // Historic attendance is kept but never counted as live geo-facial verification.
+            $record->status = 'imported';
+            $record->facestatus = 'imported';
         }
         try {
             $existing = null;
@@ -120,12 +142,12 @@ if ($migration && $runimport && confirm_sesskey()) {
 
 if ($migration && data_submitted() && confirm_sesskey() && !$runimport) {
     $headers = array_values(dynamic::decode_json($migration->headers, []));
-    $fields = array_merge(['' => get_string('none')], array_combine(dynamic::fields($migration->targettable),
-        dynamic::fields($migration->targettable)));
+    $fields = array_merge(['' => get_string('none')], array_combine(dynamic::migration_fields($migration->targettable),
+        dynamic::migration_fields($migration->targettable)));
     $mapping = [];
     foreach ($headers as $index => $header) {
         $field = optional_param('field_' . $index, '', PARAM_ALPHANUMEXT);
-        if (in_array($field, dynamic::fields($migration->targettable), true)) {
+        if (in_array($field, dynamic::migration_fields($migration->targettable), true)) {
             $mapping[$index] = $field;
         }
     }
@@ -143,8 +165,8 @@ $form->display();
 if ($migration) {
     $headers = array_values(dynamic::decode_json($migration->headers, []));
     $mapping = dynamic::decode_json($migration->mapping, []);
-    $fields = array_merge(['' => get_string('none')], array_combine(dynamic::fields($migration->targettable),
-        dynamic::fields($migration->targettable)));
+    $fields = array_merge(['' => get_string('none')], array_combine(dynamic::migration_fields($migration->targettable),
+        dynamic::migration_fields($migration->targettable)));
     echo '<h3>' . s($migration->name) . ' - ' . s($migration->targettable) . '</h3>';
     echo '<form method="post" action="' . s($url->out()) . '">';
     echo '<input type="hidden" name="sesskey" value="' . s(sesskey()) . '">';

@@ -14,7 +14,18 @@ class dynamic {
         'ildm_training' => ['title', 'audience', 'url', 'notes', 'status', 'sortorder'],
         'ildm_support' => ['subject', 'status', 'owner', 'notes'],
         'ildm_integration_record' => ['integrationid', 'externalid', 'payload', 'status', 'error'],
+        'ildm_appraisal' => ['userid', 'period', 'rating', 'score', 'objectives', 'reviewer', 'source'],
     ];
+
+    /** Targets offered by data migration: Moodle records first, then ILDM tables. */
+    public static function migration_targets(): array {
+        $tables = array_diff(self::allowed_tables(), ['ildm_integration_record', 'ildm_appraisal', 'ildm_content']);
+        return array_merge(array_keys(sync::TARGETS), array_values($tables));
+    }
+
+    public static function migration_fields(string $target): array {
+        return sync::TARGETS[$target] ?? self::fields($target);
+    }
 
     public static function allowed_tables(): array {
         return array_keys(self::FIELDS);
@@ -228,7 +239,16 @@ class dynamic {
                 $stored->id = $existing->id;
                 $DB->update_record('ildm_integration_record', $stored);
             } else {
-                $DB->insert_record('ildm_integration_record', $stored);
+                $stored->id = $DB->insert_record('ildm_integration_record', $stored);
+            }
+            // Turn the record into a Moodle user, appraisal or library item using the field map.
+            try {
+                $result = sync::apply_integration_record($integration, $record);
+                $DB->update_record('ildm_integration_record',
+                    (object)['id' => $stored->id, 'status' => $result === 'stored' ? 'stored' : 'applied', 'error' => '']);
+            } catch (\Throwable $e) {
+                $DB->update_record('ildm_integration_record',
+                    (object)['id' => $stored->id, 'status' => 'error', 'error' => substr($e->getMessage(), 0, 1000)]);
             }
         }
 

@@ -41,6 +41,9 @@ class features_form extends \moodleform {
         $mform->addElement('text', 'maxlocationaccuracy', get_string('maxlocationaccuracy', 'local_ildm'), ['size' => 10]);
         $mform->setType('maxlocationaccuracy', PARAM_INT);
         $mform->setDefault('maxlocationaccuracy', \local_ildm\helper::config('maxlocationaccuracy', 100));
+        $mform->addElement('text', 'checkin_early_minutes', get_string('checkinearlyminutes', 'local_ildm'), ['size' => 10]);
+        $mform->setType('checkin_early_minutes', PARAM_INT);
+        $mform->setDefault('checkin_early_minutes', \local_ildm\helper::config('checkin_early_minutes', 30));
 
         $mform->addElement('header', 'face', get_string('geospatialfacial', 'local_ildm'));
         $mform->addElement('advcheckbox', 'feature_faceapi', get_string('enablefaceapi', 'local_ildm'));

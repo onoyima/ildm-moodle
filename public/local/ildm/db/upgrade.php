@@ -252,5 +252,40 @@ function xmldb_local_ildm_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112705, 'local', 'ildm');
     }
 
+    if ($oldversion < 2026112706) {
+        // Attendance check-ins are tied to scheduled sessions.
+        $table = new xmldb_table('ildm_checkin');
+        $field = new xmldb_field('sessionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, 0, 'cmid');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $index = new xmldb_index('sessionid', XMLDB_INDEX_NOTUNIQUE, ['sessionid']);
+        if (!$dbman->index_exists($table, $index)) {
+            $dbman->add_index($table, $index);
+        }
+
+        // Performance appraisals from PMS or migration.
+        $table = new xmldb_table('ildm_appraisal');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('externalid', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+            $table->add_field('period', XMLDB_TYPE_CHAR, '100', null, null, null, null);
+            $table->add_field('rating', XMLDB_TYPE_CHAR, '50', null, null, null, null);
+            $table->add_field('score', XMLDB_TYPE_NUMBER, '10, 2', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('objectives', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $table->add_field('reviewer', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+            $table->add_field('source', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'import');
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_index('userid', XMLDB_INDEX_NOTUNIQUE, ['userid']);
+            $table->add_index('externalid', XMLDB_INDEX_NOTUNIQUE, ['externalid']);
+            $dbman->create_table($table);
+        }
+        purge_all_caches();
+        upgrade_plugin_savepoint(true, 2026112706, 'local', 'ildm');
+    }
+
     return true;
 }

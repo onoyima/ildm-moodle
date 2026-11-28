@@ -70,6 +70,13 @@ class provider implements
             'notes' => 'privacysupport',
             'createdby' => 'privacysupport',
         ], 'privacysupport');
+        $collection->add_database_table('ildm_appraisal', [
+            'userid' => 'privacyappraisal',
+            'period' => 'privacyappraisal',
+            'rating' => 'privacyappraisal',
+            'score' => 'privacyappraisal',
+            'objectives' => 'privacyappraisal',
+        ], 'privacyappraisal');
         $collection->add('facereference', 'privacyfacereference');
         $collection->add('selfie', 'privacycheckin');
         return $collection;
@@ -83,6 +90,7 @@ class provider implements
             'userid = :u OR nomineeid = :n OR decidedby = :d OR usermodified = :m',
             ['u' => $userid, 'n' => $userid, 'd' => $userid, 'm' => $userid]);
         $found = $found || $DB->record_exists('ildm_checkin', ['userid' => $userid]);
+        $found = $found || $DB->record_exists('ildm_appraisal', ['userid' => $userid]);
         $found = $found || $DB->record_exists('ildm_budget', ['usermodified' => $userid]);
         $found = $found || $DB->record_exists('ildm_venue', ['usermodified' => $userid]);
         $found = $found || $DB->record_exists('ildm_session', ['trainerid' => $userid]);
@@ -106,6 +114,7 @@ class provider implements
             return;
         }
         $userlist->add_from_sql('userid', 'SELECT DISTINCT userid FROM {ildm_checkin} WHERE userid > 0', []);
+        $userlist->add_from_sql('userid', 'SELECT DISTINCT userid FROM {ildm_appraisal} WHERE userid > 0', []);
         $userlist->add_from_sql('userid', 'SELECT DISTINCT nomineeid FROM {ildm_nomination} WHERE nomineeid > 0', []);
         $userlist->add_from_sql('userid', 'SELECT DISTINCT trainerid FROM {ildm_session} WHERE trainerid > 0', []);
         $userlist->add_from_sql('userid', 'SELECT DISTINCT owner FROM {ildm_support} WHERE owner > 0', []);
@@ -138,6 +147,11 @@ class provider implements
             if ($checkins) {
                 $writer->export_data([get_string('privacycheckin', 'local_ildm')],
                     (object)['checkins' => $checkins]);
+            }
+            $appraisals = $DB->get_records('ildm_appraisal', ['userid' => $userid]);
+            if ($appraisals) {
+                $writer->export_data([get_string('privacyappraisal', 'local_ildm')],
+                    (object)['appraisals' => $appraisals]);
             }
             $budgets = $DB->get_records('ildm_budget', ['usermodified' => $userid]);
             if ($budgets) {
@@ -197,6 +211,7 @@ class provider implements
         $DB->delete_records_select('ildm_nomination',
             'userid = :u OR nomineeid = :u OR decidedby = :u OR usermodified = :u', ['u' => $userid]);
         $DB->delete_records('ildm_checkin', ['userid' => $userid]);
+        $DB->delete_records('ildm_appraisal', ['userid' => $userid]);
         $DB->delete_records('ildm_budget', ['usermodified' => $userid]);
         $DB->delete_records('ildm_venue', ['usermodified' => $userid]);
         $DB->delete_records_select('ildm_session', 'trainerid = :u OR createdby = :u', ['u' => $userid]);
@@ -226,6 +241,7 @@ class provider implements
         [$insql, $params] = $DB->get_in_or_equal($userids);
         $DB->delete_records_select('ildm_nomination', "userid $insql", $params);
         $DB->delete_records_select('ildm_checkin', "userid $insql", $params);
+        $DB->delete_records_select('ildm_appraisal', "userid $insql", $params);
         $DB->delete_records_select('ildm_budget', "usermodified $insql", $params);
         $DB->delete_records_select('ildm_venue', "usermodified $insql", $params);
         $DB->delete_records_select('ildm_session', "trainerid $insql", $params);

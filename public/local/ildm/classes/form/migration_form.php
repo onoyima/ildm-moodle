@@ -8,7 +8,7 @@ require_once($GLOBALS['CFG']->libdir . '/formslib.php');
 class migration_form extends \moodleform {
     public function definition(): void {
         $mform = $this->_form;
-        $tables = \local_ildm\dynamic::allowed_tables();
+        $tables = \local_ildm\dynamic::migration_targets();
 
         $mform->addElement('text', 'name', get_string('migrationname', 'local_ildm'), ['size' => 60]);
         $mform->setType('name', PARAM_TEXT);

@@ -6,8 +6,10 @@ use local_ildm\helper;
 $url = new moodle_url('/local/ildm/content.php');
 helper::setup_page(get_string('contentrepositorypage', 'local_ildm'), $url, 'local/ildm:manage');
 
+$context = context_system::instance();
 $delete = optional_param('delete', 0, PARAM_INT);
 if ($delete && confirm_sesskey()) {
+    get_file_storage()->delete_area_files($context->id, 'local_ildm', 'content', $delete);
     $DB->delete_records('ildm_content', ['id' => $delete]);
     redirect($url, get_string('deleted'));
 }
@@ -15,9 +17,10 @@ if ($delete && confirm_sesskey()) {
 $edit = optional_param('edit', 0, PARAM_INT);
 $existing = $edit ? $DB->get_record('ildm_content', ['id' => $edit], '*', MUST_EXIST) : null;
 $form = new \local_ildm\form\content_form($url);
-if ($existing) {
-    $form->set_data($existing);
-}
+$formdata = $existing ? clone $existing : (object)['id' => 0];
+$formdata = file_prepare_standard_filemanager($formdata, 'files', helper::content_file_options(), $context,
+    'local_ildm', 'content', $existing ? (int)$existing->id : null);
+$form->set_data($formdata);
 
 if ($form->is_cancelled()) {
     redirect($url);
@@ -37,8 +40,11 @@ if ($form->is_cancelled()) {
         $record->id = $existing->id;
         $DB->update_record('ildm_content', $record);
     } else {
-        $DB->insert_record('ildm_content', $record);
+        $record->id = $DB->insert_record('ildm_content', $record);
     }
+    $data->id = $record->id;
+    file_postupdate_standard_filemanager($data, 'files', helper::content_file_options(), $context,
+        'local_ildm', 'content', $record->id);
     redirect($url, get_string('saved', 'local_ildm'));
 }
 
